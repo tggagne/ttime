@@ -6,6 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { requestJson } from '../lib/client.js';
+import { detectProcessAncestry } from '../lib/runner.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -123,9 +124,17 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
       command: 'npm',
       commandName: 'npm test',
       args: ['test'],
-      displayCommand: 'npm test',
+      fullCommand: 'npm test',
+      label: 'Unit tests',
+      displayCommand: 'Unit tests',
       cwd: dirA,
       gitBranch: 'main',
+      runnerPid: 12345,
+      parents: [
+        { pid: 12340, name: 'zsh' },
+        { pid: 12000, name: 'claude' },
+      ],
+      launcher: 'claude',
       startedAt: Date.now() - 500,
       openWindow: false,
     });
@@ -145,6 +154,9 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
     assert.equal(state1.active.length, 2);
     assert.equal(state1.active[0].cwd, dirA);
     assert.equal(state1.active[0].gitBranch, 'main');
+    assert.equal(state1.active[0].fullCommand, 'npm test');
+    assert.equal(state1.active[0].launcher, 'claude');
+    assert.equal(state1.active[0].parents.length, 2);
     assert.equal(state1.active[1].cwd, dirB);
 
     await requestJson(info.port, 'PATCH', '/api/runs/run-1', {
@@ -205,6 +217,15 @@ test('supports standalone -- separator so everything after it is treated as the 
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
+});
+
+test('detectProcessAncestry returns parent chain and non-shell launcher', () => {
+  const ancestry = detectProcessAncestry();
+  assert.ok(Array.isArray(ancestry.parents));
+  assert.ok(ancestry.parents.length >= 1, 'should find at least one parent process');
+  assert.ok(ancestry.parents[0].pid > 0);
+  assert.ok(typeof ancestry.parents[0].name === 'string' && ancestry.parents[0].name.length > 0);
+  assert.ok(typeof ancestry.launcher === 'string' && ancestry.launcher.length > 0);
 });
 
 test('skill install supports --dry-run and --dir', async () => {

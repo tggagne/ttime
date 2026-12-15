@@ -406,6 +406,17 @@
       flex-shrink: 0;
     }
 
+    .row-launcher {
+      color: #8ab4f8;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-size: 10.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .row-right {
       display: flex;
       align-items: center;
@@ -513,6 +524,73 @@
       margin-bottom: 10px;
       word-break: break-word;
       user-select: text;
+    }
+
+    .run-details-card {
+      background: #1c1f26;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .run-details-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .run-details-label {
+      width: 82px;
+      flex-shrink: 0;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .run-details-val {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text);
+      word-break: break-word;
+      user-select: text;
+    }
+
+    .proc-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .proc-node {
+      background: #232730;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .proc-node.launcher {
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+
+    .proc-pid {
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    .proc-arrow {
+      color: var(--text-muted);
+      font-size: 11px;
     }
 
     .kpi-grid {
@@ -684,7 +762,9 @@
       lastCheckedIndex: null,
       copyFormat: localStorage.getItem('ttime_copy_format') || 'html',
       view: 'list', // 'list' | 'history'
+      selectedRunId: null,
       selectedCommand: null,
+      selectedCommandName: null,
       selectedCwd: null,
       filterByCwd: false,
       historyData: null,
@@ -731,7 +811,8 @@
       if (!q) return rows;
       return rows.filter((r) => {
         const statusStr = r._running ? 'running' : `exit ${r.exitCode}`;
-        const hay = `${r.displayCommand || ''} ${r.cwd || ''} ${r.gitBranch || ''} ${statusStr}`.toLowerCase();
+        const parentStr = Array.isArray(r.parents) ? r.parents.map((p) => p.name).join(' ') : '';
+        const hay = `${r.displayCommand || ''} ${r.fullCommand || ''} ${r.cwd || ''} ${r.gitBranch || ''} ${r.launcher || ''} ${parentStr} ${statusStr}`.toLowerCase();
         return q.split(/\s+/).every((tok) => hay.includes(tok));
       });
     }
@@ -798,7 +879,7 @@
         .map((r, idx) => {
           const isSelected = state.selectedIds.has(r.id);
           const durationMs = r._running ? Math.max(0, now - r.startedAt) : r.realMs;
-          const summary = state.summaries[r.displayCommand];
+          const summary = state.summaries[r.displayCommand] || state.summaries[r.commandName];
           const avgStr = summary && summary.avgRealMs != null ? `avg ${formatCompactDuration(summary.avgRealMs)}s` : 'running…';
 
           const cpuHtml = r._running
@@ -812,14 +893,15 @@
               : `<span class="badge badge-err">exit ${escapeHtml(r.exitCode)}</span>`;
 
           return `
-            <div class="row ${r._running ? 'running' : ''} ${isSelected ? 'selected' : ''}" data-id="${escapeHtml(r.id)}" data-idx="${idx}" data-cmd="${escapeHtml(r.displayCommand)}" data-cwd="${escapeHtml(r.cwd)}">
+            <div class="row ${r._running ? 'running' : ''} ${isSelected ? 'selected' : ''}" data-id="${escapeHtml(r.id)}" data-idx="${idx}" data-cmd="${escapeHtml(r.displayCommand)}" data-cmd-name="${escapeHtml(r.commandName || '')}" data-cwd="${escapeHtml(r.cwd)}">
               <input class="cb row-cb" type="checkbox" ${isSelected ? 'checked' : ''} data-cb-id="${escapeHtml(r.id)}" data-cb-idx="${idx}" />
               <div class="row-time" ${r._running ? `data-live-start="${r.startedAt}"` : ''}>${formatCompactDuration(durationMs)}</div>
               <div class="row-main">
-                <div class="row-cmd" title="${escapeHtml(r.displayCommand)}">${escapeHtml(r.displayCommand)}</div>
+                <div class="row-cmd" title="${escapeHtml(r.fullCommand || r.displayCommand)}">${escapeHtml(r.displayCommand)}</div>
                 <div class="row-sub">
                   <span class="row-cwd" title="${escapeHtml(r.cwd)}">${escapeHtml(shortenPath(r.cwd))}</span>
                   ${r.gitBranch ? `<span class="row-branch">${escapeHtml(r.gitBranch)}</span>` : ''}
+                  ${r.launcher ? `<span class="row-launcher" title="Parent process">via ${escapeHtml(r.launcher)}</span>` : ''}
                 </div>
               </div>
               <div class="row-right">
@@ -835,12 +917,63 @@
       content.innerHTML = `<div class="row-list">${html}</div>`;
     }
 
+    function renderRunDetailsCard(run) {
+      if (!run) return '';
+      const now = Date.now();
+      const durationMs = run._running ? Math.max(0, now - run.startedAt) : run.realMs;
+      const startedStr = run.startedAt ? new Date(run.startedAt).toLocaleString() : '—';
+      const statusBadge = run._running
+        ? `<span class="badge badge-run">running</span>`
+        : run.exitCode === 0
+          ? `<span class="badge badge-ok">exit 0</span>`
+          : `<span class="badge badge-err">exit ${escapeHtml(run.exitCode)}</span>`;
+
+      const parents = Array.isArray(run.parents) ? run.parents : [];
+      const chainParts = [];
+      if (run.runnerPid) {
+        chainParts.push(`<span class="proc-node">ttime <span class="proc-pid">(${escapeHtml(run.runnerPid)})</span></span>`);
+      }
+      for (const p of parents) {
+        const isLauncher = run.launcher && p.name === run.launcher;
+        chainParts.push(`<span class="proc-arrow">←</span><span class="proc-node ${isLauncher ? 'launcher' : ''}">${escapeHtml(p.name)} <span class="proc-pid">(${escapeHtml(p.pid)})</span></span>`);
+      }
+      const chainHtml = chainParts.length > 0 ? `<div class="proc-chain">${chainParts.join('')}</div>` : '<span style="color:var(--text-muted)">unknown</span>';
+
+      const showActualCmd = run.fullCommand && run.fullCommand !== run.displayCommand;
+
+      return `
+        <div class="run-details-card">
+          <div class="run-details-row">
+            <span class="run-details-label">Status</span>
+            <span class="run-details-val" style="display:flex;align-items:center;gap:8px">
+              ${statusBadge}
+              <strong ${run._running ? `data-live-start="${run.startedAt}"` : ''}>${formatCompactDuration(durationMs)}s</strong>
+              <span style="color:var(--text-muted)">started ${escapeHtml(startedStr)}</span>
+            </span>
+          </div>
+          ${showActualCmd ? `<div class="run-details-row"><span class="run-details-label">Command</span><span class="run-details-val">${escapeHtml(run.fullCommand)}</span></div>` : ''}
+          <div class="run-details-row">
+            <span class="run-details-label">Directory</span>
+            <span class="run-details-val">${escapeHtml(shortenPath(run.cwd))}${run.gitBranch ? ` <span style="color:var(--branch)">${escapeHtml(run.gitBranch)}</span>` : ''}</span>
+          </div>
+          <div class="run-details-row">
+            <span class="run-details-label">Parents</span>
+            <span class="run-details-val">${chainHtml}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderHistory() {
       updateHeaderAndToolbar();
       const content = document.getElementById('content');
+      const selectedRun = state.selectedRunId
+        ? getAllRows().find((r) => r.id === state.selectedRunId) || null
+        : null;
+      const detailsHtml = renderRunDetailsCard(selectedRun);
       const data = state.historyData;
       if (!data) {
-        content.innerHTML = `<div class="empty">Loading history…</div>`;
+        content.innerHTML = `<div class="history-view"><div class="history-top"><button id="backBtn" class="btn">← Back</button></div><div class="history-cmd">${escapeHtml(state.selectedCommand)}</div>${detailsHtml}<div class="empty">Loading history…</div></div>`;
         return;
       }
 
@@ -882,6 +1015,7 @@
             ${state.selectedCwd ? `<button id="toggleCwdBtn" class="btn">${state.filterByCwd ? 'Showing: This Directory' : 'Showing: All Directories'}</button>` : ''}
           </div>
           <div class="history-cmd">${escapeHtml(state.selectedCommand)}</div>
+          ${detailsHtml}
           <div class="kpi-grid">
             <div class="kpi">
               <div class="kpi-label">Average</div>
@@ -919,9 +1053,11 @@
       else renderHistory();
     }
 
-    async function openHistory(cmd, cwd) {
+    async function openHistory(runId, cmd, cmdName, cwd) {
       state.view = 'history';
+      state.selectedRunId = runId || null;
       state.selectedCommand = cmd;
+      state.selectedCommandName = cmdName || null;
       state.selectedCwd = cwd || null;
       state.historyData = null;
       render();
@@ -932,8 +1068,15 @@
       if (!state.selectedCommand) return;
       const params = new URLSearchParams({ command: state.selectedCommand });
       if (state.filterByCwd && state.selectedCwd) params.set('cwd', state.selectedCwd);
-      const res = await fetch(`/api/history?${params.toString()}`);
-      state.historyData = await res.json();
+      let res = await fetch(`/api/history?${params.toString()}`);
+      let data = await res.json();
+      if (data.stats && data.stats.count === 0 && state.selectedCommandName && state.selectedCommandName !== state.selectedCommand) {
+        const fallbackParams = new URLSearchParams({ command: state.selectedCommandName });
+        if (state.filterByCwd && state.selectedCwd) fallbackParams.set('cwd', state.selectedCwd);
+        res = await fetch(`/api/history?${fallbackParams.toString()}`);
+        data = await res.json();
+      }
+      state.historyData = data;
       if (state.view === 'history') render();
     }
 
@@ -1055,14 +1198,15 @@
       }
     });
 
-    // Live 100ms timer updates for running rows
+    // Live 100ms timer updates for running rows (list + detail view)
     setInterval(() => {
-      if (state.view !== 'list' || state.active.length === 0) return;
+      if (state.active.length === 0) return;
       const now = Date.now();
       document.querySelectorAll('[data-live-start]').forEach((node) => {
         const start = Number(node.getAttribute('data-live-start'));
         if (!Number.isNaN(start)) {
-          node.textContent = formatCompactDuration(Math.max(0, now - start));
+          const suffix = state.view === 'history' ? 's' : '';
+          node.textContent = formatCompactDuration(Math.max(0, now - start)) + suffix;
         }
       });
     }, 100);
@@ -1171,7 +1315,12 @@
 
       const row = e.target.closest('.row[data-cmd]');
       if (row) {
-        await openHistory(row.getAttribute('data-cmd'), row.getAttribute('data-cwd'));
+        await openHistory(
+          row.getAttribute('data-id'),
+          row.getAttribute('data-cmd'),
+          row.getAttribute('data-cmd-name'),
+          row.getAttribute('data-cwd')
+        );
       }
     });
 
