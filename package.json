@@ -1,6 +1,6 @@
 {
   "name": "@tggagne/ttime",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A drop-in `time` replacement with a live floating dialog for concurrent commands, elapsed seconds, exit-code badges, and runtime history.",
   "type": "module",
   "bin": {
