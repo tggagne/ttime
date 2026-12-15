@@ -4,7 +4,7 @@
   "description": "A drop-in `time` replacement with a live floating dialog for concurrent commands, elapsed seconds, exit-code badges, and runtime history.",
   "type": "module",
   "bin": {
-    "ttime": "./bin/ttime.js"
+    "ttime": "bin/ttime.js"
   },
   "files": [
     "bin/",
