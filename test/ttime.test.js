@@ -167,6 +167,26 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
   }
 });
 
+test('supports standalone -- separator so everything after it is treated as the command', async () => {
+  const home = makeTempHome();
+  try {
+    const res1 = await runCli(['--no-gui', '--', 'sleep', '0.05'], {
+      env: { TTIME_HOME: home },
+    });
+    assert.equal(res1.code, 0);
+    assert.match(res1.stderr, /real\t\d+m\d+\.\d{3}s/);
+
+    // Flags like --help, -v, -p after -- must be passed to the command, not parsed by ttime
+    const res2 = await runCli(['--no-gui', '--', 'echo', '--help', '-v', '-p'], {
+      env: { TTIME_HOME: home },
+    });
+    assert.equal(res2.code, 0);
+    assert.equal(res2.stdout.trim(), '--help -v -p');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('install-skill installs SKILL.md to target directory', async () => {
   const home = makeTempHome();
   const target = path.join(home, 'custom-skill-dir');

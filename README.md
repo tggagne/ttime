@@ -46,6 +46,10 @@ You can also pass `--target <dir>` to install to a custom directory.
 ttime npm run build
 ttime pytest -v
 
+# Use standalone `--` to explicitly mark everything following as the command
+ttime -- sleep 5
+ttime -p -- echo --help -v
+
 # Run multiple commands concurrently — all appear in the same dialog
 ttime sleep 15 &
 ttime npm test &
