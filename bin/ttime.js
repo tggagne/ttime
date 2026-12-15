@@ -102,6 +102,10 @@ function handleInstallSkill(subArgs) {
     targets.push(path.resolve(customTarget));
   } else {
     targets.push(path.join(os.homedir(), '.agents', 'skills', 'ttime'));
+    const geminiDir = path.join(os.homedir(), '.gemini');
+    if (fs.existsSync(geminiDir)) {
+      targets.push(path.join(geminiDir, 'skills', 'ttime'));
+    }
     const claudeDir = path.join(os.homedir(), '.claude');
     if (fs.existsSync(claudeDir)) {
       targets.push(path.join(claudeDir, 'skills', 'ttime'));

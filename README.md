@@ -34,7 +34,12 @@ npm link
 ttime install-skill
 ```
 
-This copies `SKILL.md` into `~/.agents/skills/ttime/SKILL.md` (and `~/.claude/skills/ttime/SKILL.md` if `~/.claude` exists). You can also pass `--target <dir>`.
+This copies `SKILL.md` into:
+- `~/.agents/skills/ttime/SKILL.md` (Antigravity, Codex, and other Agent Skills–compatible tools)
+- `~/.gemini/skills/ttime/SKILL.md` (Gemini CLI, if `~/.gemini` exists)
+- `~/.claude/skills/ttime/SKILL.md` (Claude Code, if `~/.claude` exists)
+
+You can also pass `--target <dir>` to install to a custom directory.
 
 ## Usage
 
