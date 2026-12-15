@@ -11,7 +11,7 @@
     "lib/",
     "native/ttime-exec.c",
     "native/TTimeWindow.swift",
-    "scripts/",
+    "scripts/build-native.js",
     "ui/",
     "skills/",
     "README.md",
