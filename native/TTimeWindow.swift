@@ -126,6 +126,8 @@ class TTimeAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScr
         // Window menu
         let windowMenuItem = NSMenuItem()
         let windowMenu = NSMenu(title: "Window")
+        windowMenu.addItem(withTitle: "Show ttime", action: #selector(showWindowFromMenu(_:)), keyEquivalent: "0")
+        windowMenu.addItem(NSMenuItem.separator())
         windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         windowMenu.addItem(NSMenuItem.separator())
@@ -180,6 +182,7 @@ class TTimeAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScr
         window.minSize = NSSize(width: 560, height: 300)
         window.backgroundColor = NSColor(calibratedRed: 0.09, green: 0.10, blue: 0.12, alpha: 1.0)
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.isReleasedWhenClosed = false
         window.delegate = self
 
         // Hide default traffic lights so the compact header matches the clean toolbar look
@@ -309,15 +312,20 @@ class TTimeAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScr
                     self.window.orderFrontRegardless()
                 }
             case "close":
-                self.window.close()
+                self.window.orderOut(nil)
             default:
                 break
             }
         }
     }
 
-    func windowWillClose(_ notification: Notification) {
-        NSApp.terminate(nil)
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        window.orderOut(nil)
+        return false
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        return false
     }
 }
 
