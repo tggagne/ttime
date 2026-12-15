@@ -110,6 +110,10 @@ if [[ "$DRY_RUN" == true ]]; then
   npm pack --dry-run
   echo ""
   echo "[dry-run] Would bump $CURRENT_VERSION -> $NEXT_VERSION, push tag v$NEXT_VERSION to GitHub, and publish $PKG_NAME@$NEXT_VERSION to npmjs.com."
+  echo ""
+  echo "Install commands for v$NEXT_VERSION:"
+  echo "  npmjs:  npm install -g $PKG_NAME@$NEXT_VERSION"
+  echo "  GitHub: npm install -g https://github.com/tggagne/ttime/archive/refs/tags/v$NEXT_VERSION.tar.gz"
   exit 0
 fi
 
@@ -140,3 +144,7 @@ echo ""
 echo "Published $PKG_NAME@$NEXT_VERSION!"
 echo "  GitHub: https://github.com/tggagne/ttime/releases/tag/$TAG"
 echo "  npm:    https://www.npmjs.com/package/$PKG_NAME"
+echo ""
+echo "Install this version:"
+echo "  npmjs:  npm install -g $PKG_NAME@$NEXT_VERSION"
+echo "  GitHub: npm install -g https://github.com/tggagne/ttime/archive/refs/tags/$TAG.tar.gz"
