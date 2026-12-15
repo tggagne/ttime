@@ -4,100 +4,198 @@ import os from 'node:os';
 import path from 'node:path';
 import { ROOT_DIR, SKILLS_DIR } from '../lib/config.js';
 import { ensureDaemon, getRunningDaemon, requestJson } from '../lib/client.js';
-import { formatCommand, formatHumanDuration, shortenPath } from '../lib/format.js';
+import { formatHumanDuration, shortenPath } from '../lib/format.js';
 import { runTimedCommand } from '../lib/runner.js';
-import { getAllCommandSummaries, getCommandHistory } from '../lib/store.js';
+import { getAllCommandSummaries, queryHistory } from '../lib/store.js';
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
 
 function printHelp() {
-  console.log(`ttime v${pkg.version} — drop-in \`time\` replacement with a live floating dialog
+  console.log(`Usage: ttime [options] [--] <command> [args...]
+       ttime history [filters] [--summary] [--json]
+       ttime skill install [--dry-run] [--dir <path>]
+       ttime ui | stop
 
-Usage:
-  ttime [options] [--] <command> [args...]
-  ttime ui [--on-top | --no-on-top]
-  ttime history [command...]
-  ttime install-skill [--target <dir>]
-  ttime stop
+Runs <command>, preserving its output and exit status, and shows it in the
+ttime window with wall, user, and system time. When the command finishes,
+ttime prints a zsh-style timing summary to stderr:
 
-Options (must appear before <command>):
-  -p, --posix       Output in POSIX \`time -p\` format
-  --no-gui          Do not open or update the floating GUI dialog
-  --on-top          Keep the floating dialog always on top
-  --no-on-top       Allow other windows above the dialog
-  -q, --quiet       Suppress stderr timing summary
-  -v, --version     Show version
-  -h, --help        Show this help
+  sleep 5  0.00s user 0.00s system 0% cpu 5.010 total
 
-Examples:
-  ttime npm run build
-  ttime -p pytest -q
-  ttime --no-on-top docker compose up --build
-  ttime history "npm run build"
-  ttime install-skill`);
+Options:
+  --no-app         Do not launch or contact the ttime window (alias: --no-gui)
+  -q, --quiet      Do not print the timing summary
+  --label <text>   Show <text> instead of the command line in the window
+  --no-history     Do not record this run in the history file
+  --record-args    Also record the arguments (secret-looking values masked)
+  --on-top         Keep the floating window always on top
+  --no-on-top      Allow other windows above the ttime window
+  -p, --posix      Print POSIX \`time -p\` output instead of zsh-style
+  -h, --help       Show this help
+  -v, --version    Show the ttime version
+
+Environment:
+  TTIME_NO_LAUNCH=1          Report to a running window but never launch one
+  TTIME_QUIET=1              Do not print the timing summary (same as --quiet)
+  TTIME_NO_HISTORY=1         Do not record runs (same as --no-history)
+  TTIME_HISTORY_ARGS=1       Record arguments too (same as --record-args)
+  TTIME_HISTORY=path         Use this history file
+  TTIME_HISTORY_MAX_BYTES=n  Rotate the history file at n bytes (default 10 MB)
+
+Each finished run is appended to the history file with its command name
+(such as "npm test" or "git push"), never its arguments unless asked.
+Run "ttime history --help" to query it.
+
+Pipelines and shell syntax need a shell: ttime sh -c 'make | tee build.log'
+To time a command named history or skill: ttime -- history`);
 }
 
-function handleHistory(cmdArgs) {
-  if (cmdArgs.length === 0) {
-    const summaries = Object.values(getAllCommandSummaries()).sort(
-      (a, b) => (b.lastFinishedAt || 0) - (a.lastFinishedAt || 0)
-    );
-    if (summaries.length === 0) {
-      console.log('No command history recorded yet.');
+function printHistoryHelp() {
+  console.log(`Usage: ttime history [command] [options]
+
+Options:
+  --cmd <text>      Filter by command name or label (substring match)
+  --cwd <path>      Filter by working directory (substring match)
+  --branch <name>   Filter by git branch (substring match)
+  --exit <val>      Filter by exit code, "ok", or "fail"
+  --limit <n>       Maximum runs to display (default: 30)
+  --summary         Show per-command summary stats (avg, min, max, success rate)
+  --json            Output machine-readable JSON
+  -h, --help        Show this help`);
+}
+
+function handleHistory(subArgs) {
+  let cmd = null;
+  let cwd = null;
+  let branch = null;
+  let exit = null;
+  let limit = 30;
+  let summary = false;
+  let asJson = false;
+  const positional = [];
+
+  for (let i = 0; i < subArgs.length; i++) {
+    const arg = subArgs[i];
+    if (arg === '-h' || arg === '--help') {
+      printHistoryHelp();
       return;
     }
-    console.log('Command History (most recent first):\n');
-    for (const s of summaries.slice(0, 30)) {
+    if (arg === '--summary') {
+      summary = true;
+      continue;
+    }
+    if (arg === '--json') {
+      asJson = true;
+      continue;
+    }
+    if (arg === '--cmd' && subArgs[i + 1]) {
+      cmd = subArgs[++i];
+      continue;
+    }
+    if (arg === '--cwd' && subArgs[i + 1]) {
+      cwd = subArgs[++i];
+      continue;
+    }
+    if (arg === '--branch' && subArgs[i + 1]) {
+      branch = subArgs[++i];
+      continue;
+    }
+    if (arg === '--exit' && subArgs[i + 1]) {
+      exit = subArgs[++i];
+      continue;
+    }
+    if (arg === '--limit' && subArgs[i + 1]) {
+      const n = Number(subArgs[++i]);
+      if (Number.isFinite(n) && n > 0) limit = n;
+      continue;
+    }
+    positional.push(arg);
+  }
+
+  if (!cmd && positional.length > 0) {
+    cmd = positional.join(' ');
+  }
+
+  const result = queryHistory({ cmd, cwd, branch, exit, limit: summary ? 10000 : limit });
+
+  if (summary) {
+    const summaries = Object.values(getAllCommandSummaries(result.runs.slice().reverse())).sort(
+      (a, b) => (b.lastFinishedAt || 0) - (a.lastFinishedAt || 0)
+    );
+    if (asJson) {
+      console.log(JSON.stringify({ totalMatched: result.totalMatched, summaries }, null, 2));
+      return;
+    }
+    if (summaries.length === 0) {
+      console.log('No matching history found.');
+      return;
+    }
+    for (const s of summaries.slice(0, limit)) {
       const status = s.lastExitCode === 0 ? 'OK' : `ERR(${s.lastExitCode})`;
       console.log(
-        `  ${s.displayCommand}\n    avg ${formatHumanDuration(s.avgRealMs)} | min ${formatHumanDuration(
-          s.minRealMs
-        )} | max ${formatHumanDuration(s.maxRealMs)} | ${s.count} runs (${s.successRate}% ok) | last: ${status}`
+        `${s.displayCommand}\n  avg ${formatHumanDuration(s.avgRealMs)} | med ${formatHumanDuration(
+          s.medianRealMs
+        )} | min ${formatHumanDuration(s.minRealMs)} | max ${formatHumanDuration(
+          s.maxRealMs
+        )} | ${s.count} runs (${s.successRate}% ok) | last: ${status}`
       );
     }
     return;
   }
 
-  const query = cmdArgs.length === 1 ? cmdArgs[0] : formatCommand(cmdArgs[0], cmdArgs.slice(1));
-  const data = getCommandHistory(query);
-  if (data.stats.count === 0) {
-    console.log(`No history found for: ${query}`);
+  if (asJson) {
+    console.log(JSON.stringify(result, null, 2));
     return;
   }
-  const st = data.stats;
-  console.log(`History for: ${query}`);
+
+  if (result.runs.length === 0) {
+    console.log(cmd ? `No history found for: ${cmd}` : 'No command history recorded yet.');
+    return;
+  }
+
+  const st = result.stats;
   console.log(
-    `  Runs: ${st.count} (${st.successRate}% ok) | Avg: ${formatHumanDuration(
+    `Matched ${result.totalMatched} runs (${st.successRate}% ok) | Avg: ${formatHumanDuration(
       st.avgRealMs
     )} | Median: ${formatHumanDuration(st.medianRealMs)} | Min: ${formatHumanDuration(
       st.minRealMs
     )} | Max: ${formatHumanDuration(st.maxRealMs)}\n`
   );
-  for (const r of data.runs.slice(0, 20)) {
-    const badge = r.exitCode === 0 ? '✓ 0' : `✗ ${r.exitCode}`;
+  for (const r of result.runs) {
+    const badge = r.exitCode === 0 ? 'exit 0' : `exit ${r.exitCode}`;
     const when = new Date(r.startedAt).toLocaleString();
+    const br = r.gitBranch ? ` (${r.gitBranch})` : '';
     console.log(
-      `  [${badge}] ${formatHumanDuration(r.realMs).padEnd(9)} ${shortenPath(r.cwd)}  (${when})`
+      `  [${badge}] ${formatHumanDuration(r.realMs).padEnd(8)} ${r.displayCommand}  —  ${shortenPath(
+        r.cwd
+      )}${br}  (${when})`
     );
   }
 }
 
-function handleInstallSkill(subArgs) {
+function handleSkillInstall(subArgs) {
   const srcSkill = path.join(SKILLS_DIR, 'ttime', 'SKILL.md');
   if (!fs.existsSync(srcSkill)) {
     console.error('Error: bundled SKILL.md not found.');
     process.exit(1);
   }
 
-  const targets = [];
+  let dryRun = false;
   let customTarget = null;
+
   for (let i = 0; i < subArgs.length; i++) {
-    if (subArgs[i] === '--target' && subArgs[i + 1]) {
-      customTarget = subArgs[i + 1];
-      i++;
+    const arg = subArgs[i];
+    if (arg === '--dry-run') {
+      dryRun = true;
+    } else if ((arg === '--dir' || arg === '--target') && subArgs[i + 1]) {
+      customTarget = subArgs[++i];
+    } else if (arg === '-h' || arg === '--help') {
+      console.log('Usage: ttime skill install [--dry-run] [--dir <path>]');
+      return;
     }
   }
 
+  const targets = [];
   if (customTarget) {
     targets.push(path.resolve(customTarget));
   } else {
@@ -113,10 +211,14 @@ function handleInstallSkill(subArgs) {
   }
 
   for (const dir of targets) {
-    fs.mkdirSync(dir, { recursive: true });
     const dest = path.join(dir, 'SKILL.md');
-    fs.copyFileSync(srcSkill, dest);
-    console.log(`Installed ttime skill -> ${dest}`);
+    if (dryRun) {
+      console.log(`[dry-run] Would install ttime skill -> ${dest}`);
+    } else {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.copyFileSync(srcSkill, dest);
+      console.log(`Installed ttime skill -> ${dest}`);
+    }
   }
 }
 
@@ -132,6 +234,9 @@ async function main() {
     gui: true,
     onTop: null,
     quietTime: false,
+    label: null,
+    noHistory: false,
+    recordArgs: false,
   };
 
   let i = 0;
@@ -148,7 +253,7 @@ async function main() {
       i++;
       continue;
     }
-    if (arg === '--no-gui' || arg === '--headless') {
+    if (arg === '--no-app' || arg === '--no-gui' || arg === '--headless') {
       opts.gui = false;
       i++;
       continue;
@@ -165,6 +270,30 @@ async function main() {
     }
     if (arg === '-q' || arg === '--quiet') {
       opts.quietTime = true;
+      i++;
+      continue;
+    }
+    if (arg === '--no-history') {
+      opts.noHistory = true;
+      i++;
+      continue;
+    }
+    if (arg === '--record-args') {
+      opts.recordArgs = true;
+      i++;
+      continue;
+    }
+    if (arg === '--label') {
+      if (i + 1 >= argv.length) {
+        console.error('ttime: --label requires a value');
+        process.exit(2);
+      }
+      opts.label = argv[i + 1];
+      i += 2;
+      continue;
+    }
+    if (arg.startsWith('--label=')) {
+      opts.label = arg.slice('--label='.length);
       i++;
       continue;
     }
@@ -199,8 +328,16 @@ async function main() {
       handleHistory(rest.slice(1));
       process.exit(0);
     }
+    if (sub === 'skill') {
+      if (rest[1] === 'install') {
+        handleSkillInstall(rest.slice(2));
+        process.exit(0);
+      }
+      console.log('Usage: ttime skill install [--dry-run] [--dir <path>]');
+      process.exit(rest[1] === '--help' || rest[1] === '-h' ? 0 : 1);
+    }
     if (sub === 'install-skill') {
-      handleInstallSkill(rest.slice(1));
+      handleSkillInstall(rest.slice(1));
       process.exit(0);
     }
     if (sub === 'stop') {

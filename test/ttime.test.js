@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,18 +31,16 @@ function runCli(args, { env = {}, cwd = rootDir } = {}) {
   });
 }
 
-test('prints bash-like real/user/sys stats and preserves stdout & exit code 0', async () => {
+test('prints zsh-style timing summary and preserves stdout & exit code 0', async () => {
   const home = makeTempHome();
   try {
     const res = await runCli(
-      ['--no-gui', process.execPath, '-e', 'console.log("hello ttime"); for (let i=0; i<1e6; i++) {}'],
+      ['--no-app', '--label', 'hello job', '--', process.execPath, '-e', 'console.log("hello ttime"); for (let i=0; i<1e6; i++) {}'],
       { env: { TTIME_HOME: home } }
     );
     assert.equal(res.code, 0);
     assert.equal(res.stdout.trim(), 'hello ttime');
-    assert.match(res.stderr, /real\t\d+m\d+\.\d{3}s/);
-    assert.match(res.stderr, /user\t\d+m\d+\.\d{3}s/);
-    assert.match(res.stderr, /sys\t\d+m\d+\.\d{3}s/);
+    assert.match(res.stderr, /hello job\s+\d+\.\d{2}s user \d+\.\d{2}s system \d+% cpu \d+\.\d{3} total/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -52,7 +50,7 @@ test('supports POSIX -p format and preserves non-zero exit code', async () => {
   const home = makeTempHome();
   try {
     const res = await runCli(
-      ['--no-gui', '-p', process.execPath, '-e', 'process.exit(42)'],
+      ['--no-app', '-p', process.execPath, '-e', 'process.exit(42)'],
       { env: { TTIME_HOME: home } }
     );
     assert.equal(res.code, 42);
@@ -62,15 +60,38 @@ test('supports POSIX -p format and preserves non-zero exit code', async () => {
   }
 });
 
-test('records history and computes average runtime across multiple runs', async () => {
+test('records privacy-safe history by default, masks secrets with --record-args, and supports --no-history', async () => {
   const home = makeTempHome();
   try {
-    await runCli(['--no-gui', 'sleep', '0.1'], { env: { TTIME_HOME: home } });
-    await runCli(['--no-gui', 'sleep', '0.1'], { env: { TTIME_HOME: home } });
-    const histRes = await runCli(['history', 'sleep 0.1'], { env: { TTIME_HOME: home } });
-    assert.equal(histRes.code, 0);
-    assert.match(histRes.stdout, /Runs: 2 \(100% ok\)/);
-    assert.match(histRes.stdout, /Avg: 0\.\ds/);
+    // Default: records command name only, not arguments
+    await runCli(['--no-app', 'sleep', '0.05'], { env: { TTIME_HOME: home } });
+    // --no-history: skipped
+    await runCli(['--no-app', '--no-history', 'sleep', '0.05'], { env: { TTIME_HOME: home } });
+    // --record-args: records args with secret values masked
+    await runCli(['--no-app', '--record-args', '--', 'echo', '--token', 'supersecret123', 'API_KEY=abc123', 'ok'], {
+      env: { TTIME_HOME: home },
+    });
+
+    const histJsonRes = await runCli(['history', '--json'], { env: { TTIME_HOME: home } });
+    assert.equal(histJsonRes.code, 0);
+    const parsed = JSON.parse(histJsonRes.stdout);
+    assert.equal(parsed.totalMatched, 2);
+
+    const echoRun = parsed.runs.find((r) => r.command === 'echo');
+    assert.ok(echoRun);
+    assert.doesNotMatch(echoRun.displayCommand, /supersecret123/);
+    assert.doesNotMatch(echoRun.displayCommand, /abc123/);
+    assert.match(echoRun.displayCommand, /\*\*\*/);
+
+    const sleepRun = parsed.runs.find((r) => r.command === 'sleep');
+    assert.ok(sleepRun);
+    assert.equal(sleepRun.displayCommand, 'sleep');
+
+    const summaryRes = await runCli(['history', '--summary', '--cmd', 'sleep'], {
+      env: { TTIME_HOME: home },
+    });
+    assert.equal(summaryRes.code, 0);
+    assert.match(summaryRes.stdout, /1 runs \(100% ok\)/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -95,24 +116,27 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
     }
     assert.ok(info && info.port, 'daemon should write daemon.json with port');
 
-    // Register two concurrent commands in different directories (openWindow: false for headless test)
     const dirA = '/tmp/proj-a';
     const dirB = '/tmp/proj-b';
     await requestJson(info.port, 'POST', '/api/runs', {
       id: 'run-1',
       command: 'npm',
+      commandName: 'npm test',
       args: ['test'],
       displayCommand: 'npm test',
       cwd: dirA,
+      gitBranch: 'main',
       startedAt: Date.now() - 500,
       openWindow: false,
     });
     await requestJson(info.port, 'POST', '/api/runs', {
       id: 'run-2',
       command: 'cargo',
+      commandName: 'cargo build',
       args: ['build'],
       displayCommand: 'cargo build',
       cwd: dirB,
+      gitBranch: 'feat-x',
       startedAt: Date.now() - 200,
       openWindow: false,
     });
@@ -120,9 +144,9 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
     const state1 = (await requestJson(info.port, 'GET', '/api/state')).data;
     assert.equal(state1.active.length, 2);
     assert.equal(state1.active[0].cwd, dirA);
+    assert.equal(state1.active[0].gitBranch, 'main');
     assert.equal(state1.active[1].cwd, dirB);
 
-    // Finish run-1 with exit 0 and run-2 with exit 1
     await requestJson(info.port, 'PATCH', '/api/runs/run-1', {
       realMs: 1200,
       userMs: 300,
@@ -142,13 +166,11 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
     assert.equal(state2.recent[0].exitCode, 1);
     assert.equal(state2.recent[1].exitCode, 0);
 
-    // Toggle alwaysOnTop config
     const cfgRes = (
       await requestJson(info.port, 'POST', '/api/config', { alwaysOnTop: false })
     ).data;
     assert.equal(cfgRes.config.alwaysOnTop, false);
 
-    // Query command history API
     const hist = (
       await requestJson(info.port, 'GET', '/api/history?command=' + encodeURIComponent('npm test'))
     ).data;
@@ -156,7 +178,6 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
     assert.equal(hist.stats.avgRealMs, 1200);
     assert.equal(hist.stats.successRate, 100);
 
-    // Ensure HTML UI is served
     const uiRes = await requestJson(info.port, 'GET', '/');
     assert.equal(uiRes.status, 200);
     assert.match(String(uiRes.data), /<title>ttime<\/title>/);
@@ -170,14 +191,13 @@ test('daemon tracks concurrent running commands, directories, exit codes, always
 test('supports standalone -- separator so everything after it is treated as the command', async () => {
   const home = makeTempHome();
   try {
-    const res1 = await runCli(['--no-gui', '--', 'sleep', '0.05'], {
+    const res1 = await runCli(['--no-app', '--', 'sleep', '0.05'], {
       env: { TTIME_HOME: home },
     });
     assert.equal(res1.code, 0);
-    assert.match(res1.stderr, /real\t\d+m\d+\.\d{3}s/);
+    assert.match(res1.stderr, /sleep 0\.05\s+\d+\.\d{2}s user/);
 
-    // Flags like --help, -v, -p after -- must be passed to the command, not parsed by ttime
-    const res2 = await runCli(['--no-gui', '--', 'echo', '--help', '-v', '-p'], {
+    const res2 = await runCli(['--no-app', '--', 'echo', '--help', '-v', '-p'], {
       env: { TTIME_HOME: home },
     });
     assert.equal(res2.code, 0);
@@ -187,11 +207,18 @@ test('supports standalone -- separator so everything after it is treated as the 
   }
 });
 
-test('install-skill installs SKILL.md to target directory', async () => {
+test('skill install supports --dry-run and --dir', async () => {
   const home = makeTempHome();
   const target = path.join(home, 'custom-skill-dir');
   try {
-    const res = await runCli(['install-skill', '--target', target], {
+    const dry = await runCli(['skill', 'install', '--dry-run', '--dir', target], {
+      env: { TTIME_HOME: home },
+    });
+    assert.equal(dry.code, 0);
+    assert.match(dry.stdout, /\[dry-run\]/);
+    assert.ok(!fs.existsSync(path.join(target, 'SKILL.md')));
+
+    const res = await runCli(['skill', 'install', '--dir', target], {
       env: { TTIME_HOME: home },
     });
     assert.equal(res.code, 0);
