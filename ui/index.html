@@ -6,21 +6,21 @@
   <title>ttime</title>
   <style>
     :root {
-      --bg: #0f1117;
-      --surface: #171a23;
-      --surface-hover: #1e2230;
-      --border: #262b3a;
-      --text: #e6e9f2;
-      --muted: #8b93a7;
+      --bg: #16181d;
+      --header-bg: #1c1f26;
+      --row-hover: #21252e;
+      --row-selected: #1c3247;
+      --row-selected-hover: #213a52;
+      --border: #2a2e38;
+      --border-subtle: #232730;
+      --text: #e6e9ef;
+      --text-dim: #9aa3b2;
+      --text-muted: #768091;
+      --branch: #d99b38;
       --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.16);
-      --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.16);
-      --green-border: rgba(16, 185, 129, 0.35);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.16);
-      --red-border: rgba(239, 68, 68, 0.38);
-      --amber: #f59e0b;
+      --green-bg: #2ea043;
+      --red-bg: #e04f47;
+      --blue-bg: #2563eb;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     }
@@ -33,7 +33,7 @@
       color: var(--text);
       font-family: var(--sans);
       font-size: 13px;
-      line-height: 1.4;
+      line-height: 1.35;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
       user-select: none;
@@ -45,68 +45,39 @@
       height: 100vh;
     }
 
+    /* Top Header */
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 10px 14px;
-      background: rgba(23, 26, 35, 0.92);
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--header-bg);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
 
-    body.native-macos .header {
-      padding-left: 76px; /* room for macOS traffic-light buttons */
-    }
-
-    .brand {
+    .header-left {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       gap: 8px;
       min-width: 0;
     }
 
     .brand-title {
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13.5px;
+      color: #f3f5f8;
       letter-spacing: -0.01em;
-      font-family: var(--mono);
     }
 
-    .running-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.32);
+    .counts {
+      font-size: 12.5px;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
     }
 
-    .running-pill.idle {
-      background: rgba(139, 147, 167, 0.12);
-      color: var(--muted);
-      border-color: var(--border);
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #60a5fa;
-      animation: pulse 1.4s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.82); }
-    }
-
-    .header-actions {
+    .header-right {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -116,236 +87,390 @@
     .btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
-      padding: 5px 9px;
+      padding: 4px 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: #232730;
       color: var(--text);
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      transition: background 0.1s, border-color 0.1s, opacity 0.1s;
     }
 
-    .btn:hover {
-      background: var(--surface-hover);
-      border-color: #363d52;
+    .btn:hover:not(:disabled) {
+      background: #2c313d;
+      border-color: #3a4050;
     }
 
-    .btn.active {
-      background: var(--accent-soft);
-      border-color: rgba(59, 130, 246, 0.5);
-      color: #93c5fd;
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: default;
     }
 
-    .btn-ghost {
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid transparent;
       background: transparent;
-      border-color: transparent;
-      color: var(--muted);
-    }
-
-    .btn-ghost:hover {
-      background: var(--surface-hover);
-      color: var(--text);
-    }
-
-    .content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 14px 18px;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin: 4px 0 8px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
-
-    .section-header + .section-header,
-    .cards + .section-header {
-      margin-top: 16px;
-    }
-
-    .cards {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .card {
-      position: relative;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px 12px;
+      color: var(--text-dim);
+      font-size: 14px;
       cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, transform 0.08s;
-      overflow: hidden;
-    }
-
-    .card:hover {
-      background: var(--surface-hover);
-      border-color: #384057;
-    }
-
-    .card.running {
-      border-left: 3px solid var(--accent);
-    }
-
-    .card.success {
-      border-left: 3px solid var(--green);
-    }
-
-    .card.failure {
-      border-left: 3px solid var(--red);
-    }
-
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .cmd-text {
-      font-family: var(--mono);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text);
-      word-break: break-word;
-      user-select: text;
-    }
-
-    .timer-col {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      background: #2a2f3a;
+      color: var(--text);
+    }
+
+    .icon-btn.pinned {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      padding: 6px 12px;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
 
-    .timer-value {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 14px;
-      font-weight: 700;
-      color: #93c5fd;
+    .filter-input {
+      width: 100%;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #121419;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      outline: none;
     }
 
-    .card.success .timer-value,
-    .card.failure .timer-value {
+    .filter-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .filter-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Selection & Copy Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 12px;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-dim);
+    }
+
+    .select-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
       color: var(--text);
+    }
+
+    .selected-count {
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+    }
+
+    .format-picker {
+      position: relative;
+    }
+
+    .format-btn {
+      min-width: 86px;
+      justify-content: space-between;
+      padding: 4px 8px;
+    }
+
+    .format-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 4px);
+      min-width: 120px;
+      background: #232730;
+      border: 1px solid #3a4050;
+      border-radius: 8px;
+      padding: 4px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 100;
+      display: none;
+    }
+
+    .format-menu.open {
+      display: block;
+    }
+
+    .format-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .format-option:hover {
+      background: #2f3543;
+    }
+
+    .format-check {
+      width: 12px;
+      display: inline-block;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .copied-msg {
+      color: #6ee7b7;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.15s;
+      min-width: 44px;
+    }
+
+    .copied-msg.show {
+      opacity: 1;
+    }
+
+    /* Custom macOS-like Checkbox */
+    .cb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      border: 1.5px solid #4b5263;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .cb:hover {
+      border-color: #6c758a;
+    }
+
+    .cb:checked,
+    .cb:indeterminate {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .cb:checked::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 1px;
+      width: 4px;
+      height: 8px;
+      border: solid #ffffff;
+      border-width: 0 1.8px 1.8px 0;
+      transform: rotate(45deg);
+    }
+
+    .cb:indeterminate::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 5px;
+      width: 7px;
+      height: 2px;
+      background: #ffffff;
+      border-radius: 1px;
+    }
+
+    /* Main Scroll List */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+
+    .row-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background 0.08s;
+    }
+
+    .row:hover {
+      background: var(--row-hover);
+    }
+
+    .row.selected {
+      background: var(--row-selected);
+    }
+
+    .row.selected:hover {
+      background: var(--row-selected-hover);
+    }
+
+    .row-time {
+      width: 58px;
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .row.running .row-time {
+      color: #60a5fa;
+    }
+
+    .row-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .row-cmd {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #f0f2f7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      user-select: text;
+    }
+
+    .row-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      min-width: 0;
+    }
+
+    .row-cwd {
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-branch {
+      color: var(--branch);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .row-cpu {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      white-space: nowrap;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      min-width: 52px;
       padding: 2px 7px;
-      border-radius: 5px;
+      border-radius: 4px;
       font-family: var(--mono);
       font-size: 11px;
       font-weight: 700;
+      color: #ffffff;
       white-space: nowrap;
     }
 
     .badge-ok {
-      background: var(--green-soft);
-      color: #34d399;
-      border: 1px solid var(--green-border);
+      background: var(--green-bg);
     }
 
     .badge-err {
-      background: var(--red-soft);
-      color: #f87171;
-      border: 1px solid var(--red-border);
+      background: var(--red-bg);
     }
 
-    .card-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 6px;
-      font-size: 11.5px;
-      color: var(--muted);
+    .badge-run {
+      background: var(--blue-bg);
     }
 
-    .cwd {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--mono);
-      font-size: 11px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 65%;
-    }
-
-    .stats-inline {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--mono);
-      font-size: 11px;
-      flex-shrink: 0;
-    }
-
-    .avg-hint {
-      color: var(--muted);
-    }
-
-    .avg-hint.overtime {
-      color: var(--amber);
-    }
-
-    .progress-track {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 2px;
-      background: rgba(255, 255, 255, 0.04);
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: var(--accent);
-      transition: width 0.15s linear;
-    }
-
-    .progress-fill.overtime {
-      background: var(--amber);
-    }
-
-    .dismiss-btn {
-      background: transparent;
+    .row-dismiss {
+      width: 18px;
+      height: 18px;
       border: none;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1;
-      padding: 2px 4px;
       border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .dismiss-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
+    .row-dismiss:hover {
+      background: rgba(255, 255, 255, 0.1);
       color: var(--text);
     }
 
     .empty {
       text-align: center;
-      padding: 36px 20px;
-      color: var(--muted);
+      padding: 48px 20px;
+      color: var(--text-muted);
     }
 
     .empty-title {
@@ -357,52 +482,56 @@
 
     .empty code {
       font-family: var(--mono);
-      background: var(--surface);
+      background: #232730;
       border: 1px solid var(--border);
       padding: 2px 6px;
       border-radius: 4px;
       color: #93c5fd;
     }
 
-    /* History Drawer / Detail View */
-    .history-header {
+    /* Command History Drawer View */
+    .history-view {
+      padding: 12px 14px 20px;
+    }
+
+    .history-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .history-cmd {
       font-family: var(--mono);
       font-size: 13px;
-      font-weight: 700;
-      word-break: break-word;
-      user-select: text;
-      margin-bottom: 10px;
+      font-weight: 600;
       padding: 8px 10px;
-      background: var(--surface);
+      background: #1c1f26;
       border: 1px solid var(--border);
       border-radius: 7px;
+      margin-bottom: 10px;
+      word-break: break-word;
+      user-select: text;
     }
 
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .kpi {
-      background: var(--surface);
+      background: #1c1f26;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 7px;
       padding: 8px 10px;
     }
 
     .kpi-label {
       font-size: 10.5px;
-      color: var(--muted);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -412,34 +541,40 @@
       font-size: 15px;
       font-weight: 700;
       margin-top: 2px;
-      color: var(--text);
     }
 
-    .kpi-val.accent {
-      color: #60a5fa;
-    }
+    .kpi-val.accent { color: #60a5fa; }
 
     .kpi-sub {
       font-family: var(--mono);
-      font-size: 10.5px;
-      color: var(--muted);
+      font-size: 11px;
+      color: var(--text-dim);
       margin-top: 2px;
     }
 
     .chart-box {
-      background: var(--surface);
+      background: #1c1f26;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 7px;
       padding: 10px;
       margin-bottom: 12px;
+    }
+
+    .chart-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
     .chart-bars {
       display: flex;
       align-items: flex-end;
       gap: 4px;
-      height: 64px;
-      padding-top: 6px;
+      height: 60px;
     }
 
     .bar-wrap {
@@ -452,24 +587,18 @@
     .bar {
       width: 100%;
       min-height: 4px;
-      border-radius: 3px 3px 0 0;
-      background: var(--green);
-      opacity: 0.85;
-      transition: opacity 0.12s;
+      border-radius: 2px 2px 0 0;
+      background: var(--green-bg);
     }
 
-    .bar.fail {
-      background: var(--red);
-    }
-
-    .bar:hover {
-      opacity: 1;
-    }
+    .bar.fail { background: var(--red-bg); }
 
     .history-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
     }
 
     .history-row {
@@ -477,76 +606,71 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 8px 10px;
+      padding: 7px 10px;
+      background: #1c1f26;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--mono);
       font-size: 11.5px;
     }
 
-    .history-row-left {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .history-row-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-      font-family: var(--mono);
-    }
-
-    .muted { color: var(--muted); }
-
-    .footer-tip {
-      font-size: 11px;
-      color: var(--muted);
-      text-align: center;
-      padding: 6px 12px;
-      border-top: 1px solid var(--border);
-      background: rgba(23, 26, 35, 0.6);
-      flex-shrink: 0;
-    }
+    .history-row:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
   <div class="app">
     <header class="header">
-      <div class="brand">
+      <div class="header-left">
         <span class="brand-title">ttime</span>
-        <span id="runningPill" class="running-pill idle">Idle</span>
+        <span id="counts" class="counts">0 running · 0 done</span>
       </div>
-      <div class="header-actions">
-        <button id="pinBtn" class="btn" title="Keep window floating above other windows">
-          <span id="pinIcon">📌</span>
-          <span id="pinLabel">On Top</span>
-        </button>
-        <button id="allHistoryBtn" class="btn btn-ghost" title="Browse all command history">History</button>
-        <button id="clearBtn" class="btn btn-ghost" title="Clear finished commands" style="display:none;">Clear</button>
+      <div class="header-right">
+        <button id="clearBtn" class="btn">Clear completed</button>
+        <button id="pinBtn" class="icon-btn" title="Toggle Always on Top">📌</button>
+        <button id="closeBtn" class="icon-btn" title="Close window">×</button>
       </div>
     </header>
 
-    <main id="content" class="content"></main>
+    <div id="filterBar" class="filter-bar">
+      <input id="filterInput" class="filter-input" type="text" placeholder="Filter rows (⌘F)" autocomplete="off" spellcheck="false" />
+    </div>
 
-    <footer id="footerTip" class="footer-tip">
-      Click any command to inspect its run history &amp; average runtime
-    </footer>
+    <div id="toolbar" class="toolbar">
+      <div class="toolbar-left">
+        <label class="select-label">
+          <input id="selectAllCb" class="cb" type="checkbox" />
+          <span>Select shown</span>
+        </label>
+        <span id="selectedCount" class="selected-count"></span>
+      </div>
+      <div class="toolbar-right">
+        <div class="format-picker">
+          <button id="formatBtn" class="btn format-btn" type="button">
+            <span id="formatLabel">HTML</span>
+            <span>▾</span>
+          </button>
+          <div id="formatMenu" class="format-menu">
+            <button class="format-option" data-format="html"><span class="format-check">✓</span>HTML</button>
+            <button class="format-option" data-format="markdown"><span class="format-check"></span>Markdown</button>
+            <button class="format-option" data-format="text"><span class="format-check"></span>Text</button>
+          </div>
+        </div>
+        <button id="copyBtn" class="btn" disabled>Copy</button>
+        <span id="copiedMsg" class="copied-msg">Copied</span>
+      </div>
+    </div>
+
+    <main id="content" class="content"></main>
   </div>
 
   <script>
     const isNativeMac = Boolean(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ttime);
-    if (isNativeMac) {
-      document.body.classList.add('native-macos');
+    if (!isNativeMac) {
+      document.getElementById('closeBtn').style.display = 'none';
     }
 
     function postNative(msg) {
       if (isNativeMac) {
-        try {
-          window.webkit.messageHandlers.ttime.postMessage(msg);
-        } catch {}
+        try { window.webkit.messageHandlers.ttime.postMessage(msg); } catch {}
       }
     }
 
@@ -555,12 +679,18 @@
       recent: [],
       summaries: {},
       config: { alwaysOnTop: true },
-      view: 'main', // 'main' | 'commandHistory' | 'allHistory'
+      filter: '',
+      selectedIds: new Set(),
+      lastCheckedIndex: null,
+      copyFormat: localStorage.getItem('ttime_copy_format') || 'html',
+      view: 'list', // 'list' | 'history'
       selectedCommand: null,
       selectedCwd: null,
       filterByCwd: false,
       historyData: null,
     };
+
+    let copiedTimer = null;
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -570,16 +700,18 @@
         .replace(/"/g, '&quot;');
     }
 
-    function formatSeconds(ms) {
+    // Compact duration matching screenshot: "1.0", "41.4", "1:09.1"
+    function formatCompactDuration(ms) {
       const safe = Math.max(0, Number(ms) || 0);
       const sec = safe / 1000;
-      if (sec < 60) return sec.toFixed(1) + 's';
+      if (sec < 60) return sec.toFixed(1);
       const mins = Math.floor(sec / 60);
       const rem = sec - mins * 60;
-      if (mins < 60) return `${mins}m ${rem.toFixed(1).padStart(4, '0')}s`;
-      const hrs = Math.floor(mins / 60);
-      const remMins = mins % 60;
-      return `${hrs}h ${String(remMins).padStart(2, '0')}m ${Math.floor(rem).toString().padStart(2, '0')}s`;
+      return `${mins}:${rem.toFixed(1).padStart(4, '0')}`;
+    }
+
+    function formatCpuSec(ms) {
+      return (Math.max(0, Number(ms) || 0) / 1000).toFixed(2) + 's';
     }
 
     function shortenPath(p) {
@@ -587,342 +719,399 @@
       return p.replace(/^\/Users\/[^/]+/, '~').replace(/^\/home\/[^/]+/, '~');
     }
 
-    function formatRelativeTime(ts) {
-      if (!ts) return '';
-      const diff = Math.max(0, Date.now() - ts);
-      const sec = Math.floor(diff / 1000);
-      if (sec < 5) return 'just now';
-      if (sec < 60) return `${sec}s ago`;
-      const min = Math.floor(sec / 60);
-      if (min < 60) return `${min}m ago`;
-      const hr = Math.floor(min / 60);
-      if (hr < 24) return `${hr}h ago`;
-      const d = Math.floor(hr / 24);
-      return `${d}d ago`;
+    function getAllRows() {
+      const running = state.active.map((r) => ({ ...r, _running: true }));
+      const done = state.recent.map((r) => ({ ...r, _running: false }));
+      return [...running, ...done];
     }
 
-    function exitBadgeHtml(exitCode, signal) {
-      if (exitCode === 0) {
-        return `<span class="badge badge-ok">✓ exit 0</span>`;
-      }
-      const label = signal ? `✗ ${escapeHtml(signal)} (${exitCode})` : `✗ exit ${exitCode}`;
-      return `<span class="badge badge-err">${label}</span>`;
+    function getFilteredRows() {
+      const q = state.filter.trim().toLowerCase();
+      const rows = getAllRows();
+      if (!q) return rows;
+      return rows.filter((r) => {
+        const statusStr = r._running ? 'running' : `exit ${r.exitCode}`;
+        const hay = `${r.displayCommand || ''} ${r.cwd || ''} ${r.gitBranch || ''} ${statusStr}`.toLowerCase();
+        return q.split(/\s+/).every((tok) => hay.includes(tok));
+      });
     }
 
-    function updateHeader() {
-      const pill = document.getElementById('runningPill');
-      const count = state.active.length;
-      if (count > 0) {
-        pill.className = 'running-pill';
-        pill.innerHTML = `<span class="dot"></span>${count} running`;
-      } else {
-        pill.className = 'running-pill idle';
-        pill.textContent = 'Idle';
-      }
+    function updateFormatUI() {
+      const labels = { html: 'HTML', markdown: 'Markdown', text: 'Text' };
+      document.getElementById('formatLabel').textContent = labels[state.copyFormat] || 'HTML';
+      document.querySelectorAll('.format-option').forEach((btn) => {
+        const fmt = btn.getAttribute('data-format');
+        btn.querySelector('.format-check').textContent = fmt === state.copyFormat ? '✓' : '';
+      });
+    }
+
+    function updateHeaderAndToolbar(shownRows) {
+      document.getElementById('counts').textContent = `${state.active.length} running · ${state.recent.length} done`;
+      postNative({ action: 'setRunningCount', count: state.active.length });
 
       const pinBtn = document.getElementById('pinBtn');
-      const onTop = Boolean(state.config.alwaysOnTop);
-      pinBtn.classList.toggle('active', onTop);
-      document.getElementById('pinLabel').textContent = onTop ? 'On Top' : 'Normal';
+      pinBtn.classList.toggle('pinned', Boolean(state.config.alwaysOnTop));
+      pinBtn.title = state.config.alwaysOnTop ? 'Always on Top (On)' : 'Always on Top (Off)';
 
-      const clearBtn = document.getElementById('clearBtn');
-      clearBtn.style.display = state.view === 'main' && state.recent.length > 0 ? 'inline-flex' : 'none';
+      const isList = state.view === 'list';
+      document.getElementById('filterBar').style.display = isList ? 'block' : 'none';
+      document.getElementById('toolbar').style.display = isList ? 'flex' : 'none';
+      document.getElementById('clearBtn').disabled = state.recent.length === 0;
+
+      if (!isList) return;
+
+      const shown = shownRows || getFilteredRows();
+      const shownSelected = shown.filter((r) => state.selectedIds.has(r.id)).length;
+      const totalSelected = state.selectedIds.size;
+
+      const selectAll = document.getElementById('selectAllCb');
+      if (shown.length === 0 || shownSelected === 0) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+      } else if (shownSelected === shown.length) {
+        selectAll.checked = true;
+        selectAll.indeterminate = false;
+      } else {
+        selectAll.checked = false;
+        selectAll.indeterminate = true;
+      }
+
+      document.getElementById('selectedCount').textContent =
+        totalSelected > 0 ? `${totalSelected} selected` : '';
+      document.getElementById('copyBtn').disabled = totalSelected === 0;
     }
 
-    function renderMain() {
-      const el = document.getElementById('content');
-      const parts = [];
+    function renderList() {
+      const shown = getFilteredRows();
+      updateHeaderAndToolbar(shown);
 
-      if (state.active.length > 0) {
-        parts.push(`<div class="section-header"><span>Running (${state.active.length})</span></div>`);
-        parts.push('<div class="cards">');
-        for (const run of state.active) {
-          const elapsed = Math.max(0, Date.now() - run.startedAt);
-          const summary = state.summaries[run.displayCommand];
-          const avgMs = summary && summary.avgRealMs != null ? summary.avgRealMs : null;
-          const pct = avgMs && avgMs > 0 ? Math.min(100, (elapsed / avgMs) * 100) : 0;
-          const overtime = avgMs && elapsed > avgMs * 1.15;
+      const content = document.getElementById('content');
+      if (shown.length === 0) {
+        content.innerHTML = state.filter.trim()
+          ? `<div class="empty"><div class="empty-title">No matching rows</div><p>Try clearing your filter.</p></div>`
+          : `<div class="empty"><div class="empty-title">No commands yet</div><p>Run <code>ttime &lt;command&gt;</code> to track live elapsed time, directory, exit status, and history.</p></div>`;
+        return;
+      }
 
-          parts.push(`
-            <div class="card running" data-cmd="${escapeHtml(run.displayCommand)}" data-cwd="${escapeHtml(run.cwd)}">
-              <div class="card-top">
-                <div class="cmd-text">${escapeHtml(run.displayCommand)}</div>
-                <div class="timer-col">
-                  <span class="dot"></span>
-                  <span class="timer-value" data-live-start="${run.startedAt}" data-avg-ms="${avgMs ?? ''}">${formatSeconds(elapsed)}</span>
+      const now = Date.now();
+      const html = shown
+        .map((r, idx) => {
+          const isSelected = state.selectedIds.has(r.id);
+          const durationMs = r._running ? Math.max(0, now - r.startedAt) : r.realMs;
+          const summary = state.summaries[r.displayCommand];
+          const avgStr = summary && summary.avgRealMs != null ? `avg ${formatCompactDuration(summary.avgRealMs)}s` : 'running…';
+
+          const cpuHtml = r._running
+            ? `<span class="row-cpu">${escapeHtml(avgStr)}</span>`
+            : `<span class="row-cpu">usr ${formatCpuSec(r.userMs)} sys ${formatCpuSec(r.sysMs)}</span>`;
+
+          const badgeHtml = r._running
+            ? `<span class="badge badge-run">running</span>`
+            : r.exitCode === 0
+              ? `<span class="badge badge-ok">exit 0</span>`
+              : `<span class="badge badge-err">exit ${escapeHtml(r.exitCode)}</span>`;
+
+          return `
+            <div class="row ${r._running ? 'running' : ''} ${isSelected ? 'selected' : ''}" data-id="${escapeHtml(r.id)}" data-idx="${idx}" data-cmd="${escapeHtml(r.displayCommand)}" data-cwd="${escapeHtml(r.cwd)}">
+              <input class="cb row-cb" type="checkbox" ${isSelected ? 'checked' : ''} data-cb-id="${escapeHtml(r.id)}" data-cb-idx="${idx}" />
+              <div class="row-time" ${r._running ? `data-live-start="${r.startedAt}"` : ''}>${formatCompactDuration(durationMs)}</div>
+              <div class="row-main">
+                <div class="row-cmd" title="${escapeHtml(r.displayCommand)}">${escapeHtml(r.displayCommand)}</div>
+                <div class="row-sub">
+                  <span class="row-cwd" title="${escapeHtml(r.cwd)}">${escapeHtml(shortenPath(r.cwd))}</span>
+                  ${r.gitBranch ? `<span class="row-branch">${escapeHtml(r.gitBranch)}</span>` : ''}
                 </div>
               </div>
-              <div class="card-meta">
-                <span class="cwd" title="${escapeHtml(run.cwd)}">📁 ${escapeHtml(shortenPath(run.cwd))}</span>
-                <span class="stats-inline">
-                  ${avgMs != null ? `<span class="avg-hint ${overtime ? 'overtime' : ''}" data-live-avg="${run.id}">avg ${formatSeconds(avgMs)} (${summary.count})</span>` : '<span class="avg-hint">first run</span>'}
-                </span>
-              </div>
-              ${avgMs != null ? `<div class="progress-track"><div class="progress-fill ${overtime ? 'overtime' : ''}" data-live-bar="${run.id}" data-start="${run.startedAt}" data-avg="${avgMs}" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
-            </div>
-          `);
-        }
-        parts.push('</div>');
-      }
-
-      if (state.recent.length > 0) {
-        parts.push(`<div class="section-header"><span>Finished (${state.recent.length})</span></div>`);
-        parts.push('<div class="cards">');
-        for (const run of state.recent) {
-          const ok = run.exitCode === 0;
-          const summary = state.summaries[run.displayCommand];
-          const avgMs = summary && summary.avgRealMs != null ? summary.avgRealMs : null;
-
-          parts.push(`
-            <div class="card ${ok ? 'success' : 'failure'}" data-cmd="${escapeHtml(run.displayCommand)}" data-cwd="${escapeHtml(run.cwd)}">
-              <div class="card-top">
-                <div class="cmd-text">${escapeHtml(run.displayCommand)}</div>
-                <div class="timer-col">
-                  <span class="timer-value">${formatSeconds(run.realMs)}</span>
-                  ${exitBadgeHtml(run.exitCode, run.signal)}
-                  <button class="dismiss-btn" data-dismiss="${escapeHtml(run.id)}" title="Dismiss">×</button>
-                </div>
-              </div>
-              <div class="card-meta">
-                <span class="cwd" title="${escapeHtml(run.cwd)}">📁 ${escapeHtml(shortenPath(run.cwd))}</span>
-                <span class="stats-inline">
-                  <span>u ${formatSeconds(run.userMs)}</span>
-                  <span>s ${formatSeconds(run.sysMs)}</span>
-                  ${avgMs != null ? `<span class="avg-hint">avg ${formatSeconds(avgMs)}</span>` : ''}
-                </span>
+              <div class="row-right">
+                ${cpuHtml}
+                ${badgeHtml}
+                ${r._running ? '<span style="width:18px"></span>' : `<button class="row-dismiss" data-dismiss="${escapeHtml(r.id)}" title="Dismiss">×</button>`}
               </div>
             </div>
-          `);
-        }
-        parts.push('</div>');
-      }
+          `;
+        })
+        .join('');
 
-      if (state.active.length === 0 && state.recent.length === 0) {
-        parts.push(`
-          <div class="empty">
-            <div class="empty-title">No commands running</div>
-            <p>Run any command with <code>ttime &lt;command&gt;</code> to track live runtime, directory, exit status, and history.</p>
-          </div>
-        `);
-      }
-
-      el.innerHTML = parts.join('');
+      content.innerHTML = `<div class="row-list">${html}</div>`;
     }
 
-    function renderCommandHistory() {
-      const el = document.getElementById('content');
+    function renderHistory() {
+      updateHeaderAndToolbar();
+      const content = document.getElementById('content');
       const data = state.historyData;
-      const cmd = state.selectedCommand;
-
       if (!data) {
-        el.innerHTML = `<div class="empty">Loading history…</div>`;
+        content.innerHTML = `<div class="empty">Loading history…</div>`;
         return;
       }
 
       const s = data.stats;
       const runs = data.runs || [];
-      const chartRuns = runs.slice(0, 24).reverse();
+      const chartRuns = runs.slice(0, 28).reverse();
       const maxReal = Math.max(1, ...chartRuns.map((r) => Number(r.realMs) || 0));
 
-      const barsHtml = chartRuns.length
-        ? chartRuns
-            .map((r) => {
-              const h = Math.max(6, Math.round(((Number(r.realMs) || 0) / maxReal) * 100));
-              const fail = r.exitCode !== 0;
-              const title = `${formatSeconds(r.realMs)} · exit ${r.exitCode} · ${new Date(r.startedAt).toLocaleString()}`;
-              return `<div class="bar-wrap"><div class="bar ${fail ? 'fail' : ''}" style="height:${h}%" title="${escapeHtml(title)}"></div></div>`;
-            })
-            .join('')
-        : '<div class="muted" style="padding:16px 0;text-align:center;width:100%">No completed runs yet</div>';
+      const bars = chartRuns
+        .map((r) => {
+          const h = Math.max(6, Math.round(((Number(r.realMs) || 0) / maxReal) * 100));
+          const title = `${formatCompactDuration(r.realMs)}s · exit ${r.exitCode} · ${new Date(r.startedAt).toLocaleString()}`;
+          return `<div class="bar-wrap"><div class="bar ${r.exitCode !== 0 ? 'fail' : ''}" style="height:${h}%" title="${escapeHtml(title)}"></div></div>`;
+        })
+        .join('');
 
-      const rowsHtml = runs.length
-        ? runs
-            .map((r) => {
-              const when = new Date(r.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-              return `
-                <div class="history-row">
-                  <div class="history-row-left">
-                    <span class="cwd" style="max-width:100%" title="${escapeHtml(r.cwd)}">📁 ${escapeHtml(shortenPath(r.cwd))}</span>
-                    <span class="muted">${formatRelativeTime(r.finishedAt || r.startedAt)} · ${escapeHtml(when)} · u ${formatSeconds(r.userMs)} · s ${formatSeconds(r.sysMs)}</span>
-                  </div>
-                  <div class="history-row-right">
-                    <strong>${formatSeconds(r.realMs)}</strong>
-                    ${exitBadgeHtml(r.exitCode, r.signal)}
-                  </div>
-                </div>
-              `;
-            })
-            .join('')
-        : `<div class="empty">No completed runs recorded for this command yet.</div>`;
-
-      el.innerHTML = `
-        <div class="history-header">
-          <button id="backBtn" class="btn">← Back</button>
-          ${state.selectedCwd ? `<button id="toggleCwdBtn" class="btn ${state.filterByCwd ? 'active' : ''}">${state.filterByCwd ? 'This Dir Only' : 'All Directories'}</button>` : ''}
-        </div>
-        <div class="history-cmd">${escapeHtml(cmd)}</div>
-        <div class="kpi-grid">
-          <div class="kpi">
-            <div class="kpi-label">Average</div>
-            <div class="kpi-val accent">${s.avgRealMs != null ? formatSeconds(s.avgRealMs) : '—'}</div>
-            <div class="kpi-sub">med ${s.medianRealMs != null ? formatSeconds(s.medianRealMs) : '—'}</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">Min / Max</div>
-            <div class="kpi-val">${s.minRealMs != null ? formatSeconds(s.minRealMs) : '—'}</div>
-            <div class="kpi-sub">max ${s.maxRealMs != null ? formatSeconds(s.maxRealMs) : '—'}</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">Success</div>
-            <div class="kpi-val">${s.count ? s.successRate + '%' : '—'}</div>
-            <div class="kpi-sub">${s.successCount}/${s.count} runs</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">Avg CPU</div>
-            <div class="kpi-val">${s.avgUserMs != null ? formatSeconds(s.avgUserMs) : '—'}</div>
-            <div class="kpi-sub">sys ${s.avgSysMs != null ? formatSeconds(s.avgSysMs) : '—'}</div>
-          </div>
-        </div>
-        <div class="chart-box">
-          <div class="section-header" style="margin:0 0 4px;"><span>Recent Runs (${chartRuns.length})</span><span>Green = OK · Red = Error</span></div>
-          <div class="chart-bars">${barsHtml}</div>
-        </div>
-        <div class="section-header"><span>Run History (${runs.length})</span></div>
-        <div class="history-list">${rowsHtml}</div>
-      `;
-    }
-
-    function renderAllHistory() {
-      const el = document.getElementById('content');
-      const items = Object.values(state.summaries || {}).sort(
-        (a, b) => (b.lastFinishedAt || 0) - (a.lastFinishedAt || 0)
-      );
-
-      const cards = items.length
-        ? items
-            .map(
-              (item) => `
-              <div class="card ${item.lastExitCode === 0 ? 'success' : 'failure'}" data-cmd="${escapeHtml(item.displayCommand)}" data-cwd="${escapeHtml(item.lastCwd || '')}">
-                <div class="card-top">
-                  <div class="cmd-text">${escapeHtml(item.displayCommand)}</div>
-                  <div class="timer-col">
-                    <span class="timer-value">avg ${formatSeconds(item.avgRealMs)}</span>
-                    ${exitBadgeHtml(item.lastExitCode, null)}
-                  </div>
-                </div>
-                <div class="card-meta">
-                  <span class="cwd" title="${escapeHtml(item.lastCwd || '')}">📁 ${escapeHtml(shortenPath(item.lastCwd || ''))}</span>
-                  <span class="stats-inline">
-                    <span>${item.count} runs</span>
-                    <span>${item.successRate}% ok</span>
-                    <span>${formatRelativeTime(item.lastFinishedAt)}</span>
-                  </span>
-                </div>
+      const rows = runs
+        .map((r) => {
+          const when = new Date(r.startedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          return `
+            <div class="history-row">
+              <div>
+                <div style="color:var(--text-dim)">${escapeHtml(shortenPath(r.cwd))}${r.gitBranch ? ` <span style="color:var(--branch)">${escapeHtml(r.gitBranch)}</span>` : ''}</div>
+                <div style="color:var(--text-muted);font-size:10.5px">${escapeHtml(when)} · usr ${formatCpuSec(r.userMs)} sys ${formatCpuSec(r.sysMs)}</div>
               </div>
-            `
-            )
-            .join('')
-        : `<div class="empty"><div class="empty-title">No history yet</div><p>Completed commands will appear here with their average runtimes.</p></div>`;
+              <div style="display:flex;align-items:center;gap:8px">
+                <strong>${formatCompactDuration(r.realMs)}s</strong>
+                <span class="badge ${r.exitCode === 0 ? 'badge-ok' : 'badge-err'}">exit ${escapeHtml(r.exitCode)}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
 
-      el.innerHTML = `
-        <div class="history-header">
-          <button id="backBtn" class="btn">← Back</button>
-          <span class="muted">${items.length} commands tracked</span>
+      content.innerHTML = `
+        <div class="history-view">
+          <div class="history-top">
+            <button id="backBtn" class="btn">← Back</button>
+            ${state.selectedCwd ? `<button id="toggleCwdBtn" class="btn">${state.filterByCwd ? 'Showing: This Directory' : 'Showing: All Directories'}</button>` : ''}
+          </div>
+          <div class="history-cmd">${escapeHtml(state.selectedCommand)}</div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Average</div>
+              <div class="kpi-val accent">${s.avgRealMs != null ? formatCompactDuration(s.avgRealMs) + 's' : '—'}</div>
+              <div class="kpi-sub">med ${s.medianRealMs != null ? formatCompactDuration(s.medianRealMs) + 's' : '—'}</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Min / Max</div>
+              <div class="kpi-val">${s.minRealMs != null ? formatCompactDuration(s.minRealMs) + 's' : '—'}</div>
+              <div class="kpi-sub">max ${s.maxRealMs != null ? formatCompactDuration(s.maxRealMs) + 's' : '—'}</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Success</div>
+              <div class="kpi-val">${s.count ? s.successRate + '%' : '—'}</div>
+              <div class="kpi-sub">${s.successCount}/${s.count} runs</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Avg CPU</div>
+              <div class="kpi-val">${s.avgUserMs != null ? formatCpuSec(s.avgUserMs) : '—'}</div>
+              <div class="kpi-sub">sys ${s.avgSysMs != null ? formatCpuSec(s.avgSysMs) : '—'}</div>
+            </div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title"><span>Recent Runs (${chartRuns.length})</span><span>Green = exit 0 · Red = non-zero</span></div>
+            <div class="chart-bars">${bars || '<div style="color:var(--text-muted);width:100%;text-align:center">No completed runs yet</div>'}</div>
+          </div>
+          <div class="history-list">${rows || '<div class="empty">No completed runs recorded yet.</div>'}</div>
         </div>
-        <div class="cards">${cards}</div>
       `;
     }
 
     function render() {
-      updateHeader();
-      if (state.view === 'main') {
-        renderMain();
-      } else if (state.view === 'commandHistory') {
-        renderCommandHistory();
-      } else if (state.view === 'allHistory') {
-        renderAllHistory();
-      }
+      updateFormatUI();
+      if (state.view === 'list') renderList();
+      else renderHistory();
     }
 
-    async function openCommandHistory(cmd, cwd) {
-      state.view = 'commandHistory';
+    async function openHistory(cmd, cwd) {
+      state.view = 'history';
       state.selectedCommand = cmd;
       state.selectedCwd = cwd || null;
       state.historyData = null;
       render();
-      await fetchCommandHistory();
+      await fetchHistory();
     }
 
-    async function fetchCommandHistory() {
+    async function fetchHistory() {
       if (!state.selectedCommand) return;
       const params = new URLSearchParams({ command: state.selectedCommand });
-      if (state.filterByCwd && state.selectedCwd) {
-        params.set('cwd', state.selectedCwd);
-      }
+      if (state.filterByCwd && state.selectedCwd) params.set('cwd', state.selectedCwd);
       const res = await fetch(`/api/history?${params.toString()}`);
       state.historyData = await res.json();
-      if (state.view === 'commandHistory') render();
+      if (state.view === 'history') render();
     }
 
-    // Live 100ms ticker for running timers without full DOM rebuild
+    function buildCopyPayload(rows, format) {
+      const now = Date.now();
+      const normalized = rows.map((r) => ({
+        time: formatCompactDuration(r._running ? Math.max(0, now - r.startedAt) : r.realMs),
+        cmd: r.displayCommand || '',
+        dir: shortenPath(r.cwd || ''),
+        branch: r.gitBranch || '',
+        cpu: r._running ? 'running' : `usr ${formatCpuSec(r.userMs)} sys ${formatCpuSec(r.sysMs)}`,
+        status: r._running ? 'running' : `exit ${r.exitCode}`,
+      }));
+
+      const plainText = normalized
+        .map((r) => `${r.time}\t${r.cmd}\t${r.dir}${r.branch ? ' (' + r.branch + ')' : ''}\t${r.cpu}\t${r.status}`)
+        .join('\n');
+
+      if (format === 'text') {
+        return { text: plainText, html: null };
+      }
+
+      if (format === 'markdown') {
+        const header = '| Time | Command | Directory | Branch | CPU | Status |\n| ---: | :--- | :--- | :--- | :--- | :--- |';
+        const escMd = (s) => String(s).replace(/\|/g, '\\|');
+        const body = normalized
+          .map((r) => `| ${r.time} | \`${escMd(r.cmd)}\` | ${escMd(r.dir)} | ${escMd(r.branch)} | ${r.cpu} | ${r.status} |`)
+          .join('\n');
+        return { text: `${header}\n${body}`, html: null };
+      }
+
+      // HTML table (copies both rich HTML and plain-text fallback)
+      const htmlRows = normalized
+        .map((r) => {
+          const ok = r.status === 'exit 0';
+          const bg = r.status === 'running' ? '#2563eb' : ok ? '#2ea043' : '#e04f47';
+          return `<tr>
+            <td style="text-align:right;font-family:monospace;padding:4px 8px;border-bottom:1px solid #ddd">${escapeHtml(r.time)}</td>
+            <td style="font-family:monospace;padding:4px 8px;border-bottom:1px solid #ddd">${escapeHtml(r.cmd)}</td>
+            <td style="font-family:monospace;padding:4px 8px;border-bottom:1px solid #ddd">${escapeHtml(r.dir)}${r.branch ? ` <span style="color:#b45309">${escapeHtml(r.branch)}</span>` : ''}</td>
+            <td style="font-family:monospace;padding:4px 8px;border-bottom:1px solid #ddd">${escapeHtml(r.cpu)}</td>
+            <td style="padding:4px 8px;border-bottom:1px solid #ddd"><span style="background:${bg};color:#fff;padding:2px 6px;border-radius:4px;font-family:monospace;font-size:12px">${escapeHtml(r.status)}</span></td>
+          </tr>`;
+        })
+        .join('');
+      const html = `<table style="border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:right;padding:4px 8px;border-bottom:2px solid #ccc">Time</th><th style="text-align:left;padding:4px 8px;border-bottom:2px solid #ccc">Command</th><th style="text-align:left;padding:4px 8px;border-bottom:2px solid #ccc">Directory</th><th style="text-align:left;padding:4px 8px;border-bottom:2px solid #ccc">CPU</th><th style="text-align:left;padding:4px 8px;border-bottom:2px solid #ccc">Status</th></tr></thead><tbody>${htmlRows}</tbody></table>`;
+      return { text: plainText, html };
+    }
+
+    async function copySelected() {
+      const selected = getAllRows().filter((r) => state.selectedIds.has(r.id));
+      if (selected.length === 0) return;
+
+      const { text, html } = buildCopyPayload(selected, state.copyFormat);
+
+      if (isNativeMac) {
+        postNative({ action: 'copy', text, html: html || '' });
+      } else if (navigator.clipboard && window.ClipboardItem && html) {
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              'text/html': new Blob([html], { type: 'text/html' }),
+              'text/plain': new Blob([text], { type: 'text/plain' }),
+            }),
+          ]);
+        } catch {
+          await navigator.clipboard.writeText(html || text);
+        }
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+
+      const msg = document.getElementById('copiedMsg');
+      msg.classList.add('show');
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => msg.classList.remove('show'), 1800);
+    }
+
+    // Exposed hooks for native macOS menu bar items
+    window.ttimeFocusFilter = () => {
+      if (state.view !== 'list') {
+        state.view = 'list';
+        render();
+      }
+      const input = document.getElementById('filterInput');
+      input.focus();
+      input.select();
+    };
+
+    window.ttimeSetAlwaysOnTop = async (val) => {
+      state.config.alwaysOnTop = Boolean(val);
+      updateHeaderAndToolbar();
+      await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alwaysOnTop: Boolean(val) }),
+      });
+    };
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        window.ttimeFocusFilter();
+      } else if (e.key === 'Escape') {
+        const input = document.getElementById('filterInput');
+        if (document.activeElement === input) {
+          if (state.filter) {
+            state.filter = '';
+            input.value = '';
+            render();
+          } else {
+            input.blur();
+          }
+        } else if (state.view === 'history') {
+          state.view = 'list';
+          render();
+        }
+      }
+    });
+
+    // Live 100ms timer updates for running rows
     setInterval(() => {
-      if (state.view !== 'main' || state.active.length === 0) return;
+      if (state.view !== 'list' || state.active.length === 0) return;
       const now = Date.now();
       document.querySelectorAll('[data-live-start]').forEach((node) => {
         const start = Number(node.getAttribute('data-live-start'));
         if (!Number.isNaN(start)) {
-          node.textContent = formatSeconds(Math.max(0, now - start));
-        }
-      });
-      document.querySelectorAll('[data-live-bar]').forEach((bar) => {
-        const start = Number(bar.getAttribute('data-start'));
-        const avg = Number(bar.getAttribute('data-avg'));
-        if (avg > 0) {
-          const elapsed = Math.max(0, now - start);
-          const pct = Math.min(100, (elapsed / avg) * 100);
-          bar.style.width = pct.toFixed(1) + '%';
-          if (elapsed > avg * 1.15) {
-            bar.classList.add('overtime');
-          }
+          node.textContent = formatCompactDuration(Math.max(0, now - start));
         }
       });
     }, 100);
 
-    // Event delegation
-    document.getElementById('content').addEventListener('click', async (e) => {
-      const dismissBtn = e.target.closest('[data-dismiss]');
-      if (dismissBtn) {
-        e.stopPropagation();
-        const id = dismissBtn.getAttribute('data-dismiss');
-        await fetch(`/api/runs/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        return;
-      }
+    // Event wiring
+    document.getElementById('filterInput').addEventListener('input', (e) => {
+      state.filter = e.target.value;
+      renderList();
+    });
 
-      if (e.target.closest('#backBtn')) {
-        state.view = 'main';
-        state.filterByCwd = false;
-        render();
-        return;
+    document.getElementById('selectAllCb').addEventListener('change', (e) => {
+      const shown = getFilteredRows();
+      if (e.target.checked) {
+        for (const r of shown) state.selectedIds.add(r.id);
+      } else {
+        for (const r of shown) state.selectedIds.delete(r.id);
       }
+      renderList();
+    });
 
-      if (e.target.closest('#toggleCwdBtn')) {
-        state.filterByCwd = !state.filterByCwd;
-        await fetchCommandHistory();
-        return;
-      }
+    document.getElementById('formatBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('formatMenu').classList.toggle('open');
+    });
 
-      const card = e.target.closest('.card[data-cmd]');
-      if (card) {
-        const cmd = card.getAttribute('data-cmd');
-        const cwd = card.getAttribute('data-cwd');
-        await openCommandHistory(cmd, cwd);
-      }
+    document.getElementById('formatMenu').addEventListener('click', (e) => {
+      const opt = e.target.closest('.format-option');
+      if (!opt) return;
+      state.copyFormat = opt.getAttribute('data-format');
+      localStorage.setItem('ttime_copy_format', state.copyFormat);
+      document.getElementById('formatMenu').classList.remove('open');
+      updateFormatUI();
+    });
+
+    document.addEventListener('click', () => {
+      document.getElementById('formatMenu').classList.remove('open');
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', copySelected);
+
+    document.getElementById('clearBtn').addEventListener('click', async () => {
+      state.selectedIds.clear();
+      await fetch('/api/runs/clear', { method: 'POST' });
     });
 
     document.getElementById('pinBtn').addEventListener('click', async () => {
       const next = !state.config.alwaysOnTop;
       state.config.alwaysOnTop = next;
-      updateHeader();
+      updateHeaderAndToolbar();
       postNative({ action: 'setAlwaysOnTop', value: next });
       await fetch('/api/config', {
         method: 'POST',
@@ -931,16 +1120,61 @@
       });
     });
 
-    document.getElementById('clearBtn').addEventListener('click', async () => {
-      await fetch('/api/runs/clear', { method: 'POST' });
+    document.getElementById('closeBtn').addEventListener('click', () => {
+      postNative({ action: 'close' });
     });
 
-    document.getElementById('allHistoryBtn').addEventListener('click', () => {
-      state.view = state.view === 'allHistory' ? 'main' : 'allHistory';
-      render();
+    document.getElementById('content').addEventListener('click', async (e) => {
+      const cb = e.target.closest('.row-cb');
+      if (cb) {
+        e.stopPropagation();
+        const id = cb.getAttribute('data-cb-id');
+        const idx = Number(cb.getAttribute('data-cb-idx'));
+        const shown = getFilteredRows();
+
+        if (e.shiftKey && state.lastCheckedIndex !== null) {
+          const [start, end] = [Math.min(state.lastCheckedIndex, idx), Math.max(state.lastCheckedIndex, idx)];
+          for (let k = start; k <= end; k++) {
+            if (cb.checked) state.selectedIds.add(shown[k].id);
+            else state.selectedIds.delete(shown[k].id);
+          }
+        } else {
+          if (cb.checked) state.selectedIds.add(id);
+          else state.selectedIds.delete(id);
+        }
+        state.lastCheckedIndex = idx;
+        renderList();
+        return;
+      }
+
+      const dismiss = e.target.closest('[data-dismiss]');
+      if (dismiss) {
+        e.stopPropagation();
+        const id = dismiss.getAttribute('data-dismiss');
+        state.selectedIds.delete(id);
+        await fetch(`/api/runs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        return;
+      }
+
+      if (e.target.closest('#backBtn')) {
+        state.view = 'list';
+        state.filterByCwd = false;
+        render();
+        return;
+      }
+
+      if (e.target.closest('#toggleCwdBtn')) {
+        state.filterByCwd = !state.filterByCwd;
+        await fetchHistory();
+        return;
+      }
+
+      const row = e.target.closest('.row[data-cmd]');
+      if (row) {
+        await openHistory(row.getAttribute('data-cmd'), row.getAttribute('data-cwd'));
+      }
     });
 
-    // Real-time SSE connection
     function connectSSE() {
       const es = new EventSource('/api/events');
       es.addEventListener('state', (ev) => {
@@ -952,17 +1186,20 @@
           state.config = next.config;
           postNative({ action: 'setAlwaysOnTop', value: Boolean(state.config.alwaysOnTop) });
         }
-        render();
-        if (state.view === 'commandHistory') {
-          fetchCommandHistory();
+        // Prune selected IDs that no longer exist
+        const validIds = new Set(getAllRows().map((r) => r.id));
+        for (const id of state.selectedIds) {
+          if (!validIds.has(id)) state.selectedIds.delete(id);
         }
+        render();
+        if (state.view === 'history') fetchHistory();
       });
 
       es.addEventListener('config', (ev) => {
         const cfg = JSON.parse(ev.data);
         state.config = cfg;
         postNative({ action: 'setAlwaysOnTop', value: Boolean(cfg.alwaysOnTop) });
-        updateHeader();
+        updateHeaderAndToolbar();
       });
 
       es.addEventListener('window:show', (ev) => {
