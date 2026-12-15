@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ROOT_DIR, SKILLS_DIR } from '../lib/config.js';
-import { ensureDaemon, getRunningDaemon, requestJson } from '../lib/client.js';
+import { ensureDaemon, getRunningDaemon, requestJson, stopDaemon } from '../lib/client.js';
 import { formatHumanDuration, shortenPath } from '../lib/format.js';
 import { runTimedCommand } from '../lib/runner.js';
 import { getAllCommandSummaries, queryHistory } from '../lib/store.js';
@@ -343,7 +343,7 @@ async function main() {
     if (sub === 'stop') {
       const daemon = await getRunningDaemon();
       if (daemon) {
-        await requestJson(daemon.port, 'POST', '/api/shutdown');
+        await stopDaemon(daemon);
         console.log('Stopped ttime daemon.');
       } else {
         console.log('ttime daemon is not running.');
