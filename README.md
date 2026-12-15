@@ -14,10 +14,8 @@ A drop-in replacement for `time` that prints the same `real` / `user` / `sys` st
 
 ## Install
 
-Install directly from GitHub via tarball URL (pure HTTPS — no `git`, SSH key, or npm auth token required):
-
 ```bash
-npm install -g https://github.com/tggagne/ttime/archive/refs/heads/main.tar.gz
+npm install -g @tggagne/ttime
 ```
 
 Or run from a local clone:

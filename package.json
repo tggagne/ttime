@@ -1,5 +1,5 @@
 {
-  "name": "ttime",
+  "name": "@tggagne/ttime",
   "version": "1.0.0",
   "description": "A drop-in `time` replacement with a live floating dialog for concurrent commands, elapsed seconds, exit-code badges, and runtime history.",
   "type": "module",
@@ -9,13 +9,25 @@
   "files": [
     "bin/",
     "lib/",
-    "native/",
+    "native/ttime-exec.c",
+    "native/TTimeWindow.swift",
     "scripts/",
     "ui/",
     "skills/",
     "README.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tggagne/ttime.git"
+  },
+  "homepage": "https://github.com/tggagne/ttime#readme",
+  "bugs": {
+    "url": "https://github.com/tggagne/ttime/issues"
+  },
   "scripts": {
     "postinstall": "node scripts/build-native.js",
     "build": "node scripts/build-native.js",
