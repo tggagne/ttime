@@ -1,0 +1,5 @@
+node_modules/
+native/ttime-exec
+native/ttime-ui
+.DS_Store
+*.log

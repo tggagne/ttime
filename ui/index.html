@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ttime</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #171a23;
+      --surface-hover: #1e2230;
+      --border: #262b3a;
+      --text: #e6e9f2;
+      --muted: #8b93a7;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --green-border: rgba(16, 185, 129, 0.35);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --red-border: rgba(239, 68, 68, 0.38);
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.4;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(23, 26, 35, 0.92);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    body.native-macos .header {
+      padding-left: 76px; /* room for macOS traffic-light buttons */
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      font-family: var(--mono);
+    }
+
+    .running-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.32);
+    }
+
+    .running-pill.idle {
+      background: rgba(139, 147, 167, 0.12);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #60a5fa;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.82); }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: #363d52;
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 18px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 0 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .section-header + .section-header,
+    .cards + .section-header {
+      margin-top: 16px;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      background: var(--surface-hover);
+      border-color: #384057;
+    }
+
+    .card.running {
+      border-left: 3px solid var(--accent);
+    }
+
+    .card.success {
+      border-left: 3px solid var(--green);
+    }
+
+    .card.failure {
+      border-left: 3px solid var(--red);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cmd-text {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+      user-select: text;
+    }
+
+    .timer-col {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .timer-value {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .card.success .timer-value,
+    .card.failure .timer-value {
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--green-soft);
+      color: #34d399;
+      border: 1px solid var(--green-border);
+    }
+
+    .badge-err {
+      background: var(--red-soft);
+      color: #f87171;
+      border: 1px solid var(--red-border);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .cwd {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 65%;
+    }
+
+    .stats-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .avg-hint {
+      color: var(--muted);
+    }
+
+    .avg-hint.overtime {
+      color: var(--amber);
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.15s linear;
+    }
+
+    .progress-fill.overtime {
+      background: var(--amber);
+    }
+
+    .dismiss-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .dismiss-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .empty code {
+      font-family: var(--mono);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #93c5fd;
+    }
+
+    /* History Drawer / Detail View */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .history-cmd {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      word-break: break-word;
+      user-select: text;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .kpi-val.accent {
+      color: #60a5fa;
+    }
+
+    .kpi-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 64px;
+      padding-top: 6px;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .bar {
+      width: 100%;
+      min-height: 4px;
+      border-radius: 3px 3px 0 0;
+      background: var(--green);
+      opacity: 0.85;
+      transition: opacity 0.12s;
+    }
+
+    .bar.fail {
+      background: var(--red);
+    }
+
+    .bar:hover {
+      opacity: 1;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+    }
+
+    .history-row-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .history-row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      font-family: var(--mono);
+    }
+
+    .muted { color: var(--muted); }
+
+    .footer-tip {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      padding: 6px 12px;
+      border-top: 1px solid var(--border);
+      background: rgba(23, 26, 35, 0.6);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-title">ttime</span>
+        <span id="runningPill" class="running-pill idle">Idle</span>
+      </div>
+      <div class="header-actions">
+        <button id="pinBtn" class="btn" title="Keep window floating above other windows">
+          <span id="pinIcon">📌</span>
+          <span id="pinLabel">On Top</span>
+        </button>
+        <button id="allHistoryBtn" class="btn btn-ghost" title="Browse all command history">History</button>
+        <button id="clearBtn" class="btn btn-ghost" title="Clear finished commands" style="display:none;">Clear</button>
+      </div>
+    </header>
+
+    <main id="content" class="content"></main>
+
+    <footer id="footerTip" class="footer-tip">
+      Click any command to inspect its run history &amp; average runtime
+    </footer>
+  </div>
+
+  <script>
+    const isNativeMac = Boolean(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ttime);
+    if (isNativeMac) {
+      document.body.classList.add('native-macos');
+    }
+
+    function postNative(msg) {
+      if (isNativeMac) {
+        try {
+          window.webkit.messageHandlers.ttime.postMessage(msg);
+        } catch {}
+      }
+    }
+
+    const state = {
+      active: [],
+      recent: [],
+      summaries: {},
+      config: { alwaysOnTop: true },
+      view: 'main', // 'main' | 'commandHistory' | 'allHistory'
+      selectedCommand: null,
+      selectedCwd: null,
+      filterByCwd: false,
+      historyData: null,
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatSeconds(ms) {
+      const safe = Math.max(0, Number(ms) || 0);
+      const sec = safe / 1000;
+      if (sec < 60) return sec.toFixed(1) + 's';
+      const mins = Math.floor(sec / 60);
+      const rem = sec - mins * 60;
+      if (mins < 60) return `${mins}m ${rem.toFixed(1).padStart(4, '0')}s`;
+      const hrs = Math.floor(mins / 60);
+      const remMins = mins % 60;
+      return `${hrs}h ${String(remMins).padStart(2, '0')}m ${Math.floor(rem).toString().padStart(2, '0')}s`;
+    }
+
+    function shortenPath(p) {
+      if (!p) return '';
+      return p.replace(/^\/Users\/[^/]+/, '~').replace(/^\/home\/[^/]+/, '~');
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return '';
+      const diff = Math.max(0, Date.now() - ts);
+      const sec = Math.floor(diff / 1000);
+      if (sec < 5) return 'just now';
+      if (sec < 60) return `${sec}s ago`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min}m ago`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr}h ago`;
+      const d = Math.floor(hr / 24);
+      return `${d}d ago`;
+    }
+
+    function exitBadgeHtml(exitCode, signal) {
+      if (exitCode === 0) {
+        return `<span class="badge badge-ok">✓ exit 0</span>`;
+      }
+      const label = signal ? `✗ ${escapeHtml(signal)} (${exitCode})` : `✗ exit ${exitCode}`;
+      return `<span class="badge badge-err">${label}</span>`;
+    }
+
+    function updateHeader() {
+      const pill = document.getElementById('runningPill');
+      const count = state.active.length;
+      if (count > 0) {
+        pill.className = 'running-pill';
+        pill.innerHTML = `<span class="dot"></span>${count} running`;
+      } else {
+        pill.className = 'running-pill idle';
+        pill.textContent = 'Idle';
+      }
+
+      const pinBtn = document.getElementById('pinBtn');
+      const onTop = Boolean(state.config.alwaysOnTop);
+      pinBtn.classList.toggle('active', onTop);
+      document.getElementById('pinLabel').textContent = onTop ? 'On Top' : 'Normal';
+
+      const clearBtn = document.getElementById('clearBtn');
+      clearBtn.style.display = state.view === 'main' && state.recent.length > 0 ? 'inline-flex' : 'none';
+    }
+
+    function renderMain() {
+      const el = document.getElementById('content');
+      const parts = [];
+
+      if (state.active.length > 0) {
+        parts.push(`<div class="section-header"><span>Running (${state.active.length})</span></div>`);
+        parts.push('<div class="cards">');
+        for (const run of state.active) {
+          const elapsed = Math.max(0, Date.now() - run.startedAt);
+          const summary = state.summaries[run.displayCommand];
+          const avgMs = summary && summary.avgRealMs != null ? summary.avgRealMs : null;
+          const pct = avgMs && avgMs > 0 ? Math.min(100, (elapsed / avgMs) * 100) : 0;
+          const overtime = avgMs && elapsed > avgMs * 1.15;
+
+          parts.push(`
+            <div class="card running" data-cmd="${escapeHtml(run.displayCommand)}" data-cwd="${escapeHtml(run.cwd)}">
+              <div class="card-top">
+                <div class="cmd-text">${escapeHtml(run.displayCommand)}</div>
+                <div class="timer-col">
+                  <span class="dot"></span>
+                  <span class="timer-value" data-live-start="${run.startedAt}" data-avg-ms="${avgMs ?? ''}">${formatSeconds(elapsed)}</span>
+                </div>
+              </div>
+              <div class="card-meta">
+                <span class="cwd" title="${escapeHtml(run.cwd)}">📁 ${escapeHtml(shortenPath(run.cwd))}</span>
+                <span class="stats-inline">
+                  ${avgMs != null ? `<span class="avg-hint ${overtime ? 'overtime' : ''}" data-live-avg="${run.id}">avg ${formatSeconds(avgMs)} (${summary.count})</span>` : '<span class="avg-hint">first run</span>'}
+                </span>
+              </div>
+              ${avgMs != null ? `<div class="progress-track"><div class="progress-fill ${overtime ? 'overtime' : ''}" data-live-bar="${run.id}" data-start="${run.startedAt}" data-avg="${avgMs}" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
+            </div>
+          `);
+        }
+        parts.push('</div>');
+      }
+
+      if (state.recent.length > 0) {
+        parts.push(`<div class="section-header"><span>Finished (${state.recent.length})</span></div>`);
+        parts.push('<div class="cards">');
+        for (const run of state.recent) {
+          const ok = run.exitCode === 0;
+          const summary = state.summaries[run.displayCommand];
+          const avgMs = summary && summary.avgRealMs != null ? summary.avgRealMs : null;
+
+          parts.push(`
+            <div class="card ${ok ? 'success' : 'failure'}" data-cmd="${escapeHtml(run.displayCommand)}" data-cwd="${escapeHtml(run.cwd)}">
+              <div class="card-top">
+                <div class="cmd-text">${escapeHtml(run.displayCommand)}</div>
+                <div class="timer-col">
+                  <span class="timer-value">${formatSeconds(run.realMs)}</span>
+                  ${exitBadgeHtml(run.exitCode, run.signal)}
+                  <button class="dismiss-btn" data-dismiss="${escapeHtml(run.id)}" title="Dismiss">×</button>
+                </div>
+              </div>
+              <div class="card-meta">
+                <span class="cwd" title="${escapeHtml(run.cwd)}">📁 ${escapeHtml(shortenPath(run.cwd))}</span>
+                <span class="stats-inline">
+                  <span>u ${formatSeconds(run.userMs)}</span>
+                  <span>s ${formatSeconds(run.sysMs)}</span>
+                  ${avgMs != null ? `<span class="avg-hint">avg ${formatSeconds(avgMs)}</span>` : ''}
+                </span>
+              </div>
+            </div>
+          `);
+        }
+        parts.push('</div>');
+      }
+
+      if (state.active.length === 0 && state.recent.length === 0) {
+        parts.push(`
+          <div class="empty">
+            <div class="empty-title">No commands running</div>
+            <p>Run any command with <code>ttime &lt;command&gt;</code> to track live runtime, directory, exit status, and history.</p>
+          </div>
+        `);
+      }
+
+      el.innerHTML = parts.join('');
+    }
+
+    function renderCommandHistory() {
+      const el = document.getElementById('content');
+      const data = state.historyData;
+      const cmd = state.selectedCommand;
+
+      if (!data) {
+        el.innerHTML = `<div class="empty">Loading history…</div>`;
+        return;
+      }
+
+      const s = data.stats;
+      const runs = data.runs || [];
+      const chartRuns = runs.slice(0, 24).reverse();
+      const maxReal = Math.max(1, ...chartRuns.map((r) => Number(r.realMs) || 0));
+
+      const barsHtml = chartRuns.length
+        ? chartRuns
+            .map((r) => {
+              const h = Math.max(6, Math.round(((Number(r.realMs) || 0) / maxReal) * 100));
+              const fail = r.exitCode !== 0;
+              const title = `${formatSeconds(r.realMs)} · exit ${r.exitCode} · ${new Date(r.startedAt).toLocaleString()}`;
+              return `<div class="bar-wrap"><div class="bar ${fail ? 'fail' : ''}" style="height:${h}%" title="${escapeHtml(title)}"></div></div>`;
+            })
+            .join('')
+        : '<div class="muted" style="padding:16px 0;text-align:center;width:100%">No completed runs yet</div>';
+
+      const rowsHtml = runs.length
+        ? runs
+            .map((r) => {
+              const when = new Date(r.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+              return `
+                <div class="history-row">
+                  <div class="history-row-left">
+                    <span class="cwd" style="max-width:100%" title="${escapeHtml(r.cwd)}">📁 ${escapeHtml(shortenPath(r.cwd))}</span>
+                    <span class="muted">${formatRelativeTime(r.finishedAt || r.startedAt)} · ${escapeHtml(when)} · u ${formatSeconds(r.userMs)} · s ${formatSeconds(r.sysMs)}</span>
+                  </div>
+                  <div class="history-row-right">
+                    <strong>${formatSeconds(r.realMs)}</strong>
+                    ${exitBadgeHtml(r.exitCode, r.signal)}
+                  </div>
+                </div>
+              `;
+            })
+            .join('')
+        : `<div class="empty">No completed runs recorded for this command yet.</div>`;
+
+      el.innerHTML = `
+        <div class="history-header">
+          <button id="backBtn" class="btn">← Back</button>
+          ${state.selectedCwd ? `<button id="toggleCwdBtn" class="btn ${state.filterByCwd ? 'active' : ''}">${state.filterByCwd ? 'This Dir Only' : 'All Directories'}</button>` : ''}
+        </div>
+        <div class="history-cmd">${escapeHtml(cmd)}</div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Average</div>
+            <div class="kpi-val accent">${s.avgRealMs != null ? formatSeconds(s.avgRealMs) : '—'}</div>
+            <div class="kpi-sub">med ${s.medianRealMs != null ? formatSeconds(s.medianRealMs) : '—'}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Min / Max</div>
+            <div class="kpi-val">${s.minRealMs != null ? formatSeconds(s.minRealMs) : '—'}</div>
+            <div class="kpi-sub">max ${s.maxRealMs != null ? formatSeconds(s.maxRealMs) : '—'}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Success</div>
+            <div class="kpi-val">${s.count ? s.successRate + '%' : '—'}</div>
+            <div class="kpi-sub">${s.successCount}/${s.count} runs</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Avg CPU</div>
+            <div class="kpi-val">${s.avgUserMs != null ? formatSeconds(s.avgUserMs) : '—'}</div>
+            <div class="kpi-sub">sys ${s.avgSysMs != null ? formatSeconds(s.avgSysMs) : '—'}</div>
+          </div>
+        </div>
+        <div class="chart-box">
+          <div class="section-header" style="margin:0 0 4px;"><span>Recent Runs (${chartRuns.length})</span><span>Green = OK · Red = Error</span></div>
+          <div class="chart-bars">${barsHtml}</div>
+        </div>
+        <div class="section-header"><span>Run History (${runs.length})</span></div>
+        <div class="history-list">${rowsHtml}</div>
+      `;
+    }
+
+    function renderAllHistory() {
+      const el = document.getElementById('content');
+      const items = Object.values(state.summaries || {}).sort(
+        (a, b) => (b.lastFinishedAt || 0) - (a.lastFinishedAt || 0)
+      );
+
+      const cards = items.length
+        ? items
+            .map(
+              (item) => `
+              <div class="card ${item.lastExitCode === 0 ? 'success' : 'failure'}" data-cmd="${escapeHtml(item.displayCommand)}" data-cwd="${escapeHtml(item.lastCwd || '')}">
+                <div class="card-top">
+                  <div class="cmd-text">${escapeHtml(item.displayCommand)}</div>
+                  <div class="timer-col">
+                    <span class="timer-value">avg ${formatSeconds(item.avgRealMs)}</span>
+                    ${exitBadgeHtml(item.lastExitCode, null)}
+                  </div>
+                </div>
+                <div class="card-meta">
+                  <span class="cwd" title="${escapeHtml(item.lastCwd || '')}">📁 ${escapeHtml(shortenPath(item.lastCwd || ''))}</span>
+                  <span class="stats-inline">
+                    <span>${item.count} runs</span>
+                    <span>${item.successRate}% ok</span>
+                    <span>${formatRelativeTime(item.lastFinishedAt)}</span>
+                  </span>
+                </div>
+              </div>
+            `
+            )
+            .join('')
+        : `<div class="empty"><div class="empty-title">No history yet</div><p>Completed commands will appear here with their average runtimes.</p></div>`;
+
+      el.innerHTML = `
+        <div class="history-header">
+          <button id="backBtn" class="btn">← Back</button>
+          <span class="muted">${items.length} commands tracked</span>
+        </div>
+        <div class="cards">${cards}</div>
+      `;
+    }
+
+    function render() {
+      updateHeader();
+      if (state.view === 'main') {
+        renderMain();
+      } else if (state.view === 'commandHistory') {
+        renderCommandHistory();
+      } else if (state.view === 'allHistory') {
+        renderAllHistory();
+      }
+    }
+
+    async function openCommandHistory(cmd, cwd) {
+      state.view = 'commandHistory';
+      state.selectedCommand = cmd;
+      state.selectedCwd = cwd || null;
+      state.historyData = null;
+      render();
+      await fetchCommandHistory();
+    }
+
+    async function fetchCommandHistory() {
+      if (!state.selectedCommand) return;
+      const params = new URLSearchParams({ command: state.selectedCommand });
+      if (state.filterByCwd && state.selectedCwd) {
+        params.set('cwd', state.selectedCwd);
+      }
+      const res = await fetch(`/api/history?${params.toString()}`);
+      state.historyData = await res.json();
+      if (state.view === 'commandHistory') render();
+    }
+
+    // Live 100ms ticker for running timers without full DOM rebuild
+    setInterval(() => {
+      if (state.view !== 'main' || state.active.length === 0) return;
+      const now = Date.now();
+      document.querySelectorAll('[data-live-start]').forEach((node) => {
+        const start = Number(node.getAttribute('data-live-start'));
+        if (!Number.isNaN(start)) {
+          node.textContent = formatSeconds(Math.max(0, now - start));
+        }
+      });
+      document.querySelectorAll('[data-live-bar]').forEach((bar) => {
+        const start = Number(bar.getAttribute('data-start'));
+        const avg = Number(bar.getAttribute('data-avg'));
+        if (avg > 0) {
+          const elapsed = Math.max(0, now - start);
+          const pct = Math.min(100, (elapsed / avg) * 100);
+          bar.style.width = pct.toFixed(1) + '%';
+          if (elapsed > avg * 1.15) {
+            bar.classList.add('overtime');
+          }
+        }
+      });
+    }, 100);
+
+    // Event delegation
+    document.getElementById('content').addEventListener('click', async (e) => {
+      const dismissBtn = e.target.closest('[data-dismiss]');
+      if (dismissBtn) {
+        e.stopPropagation();
+        const id = dismissBtn.getAttribute('data-dismiss');
+        await fetch(`/api/runs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        return;
+      }
+
+      if (e.target.closest('#backBtn')) {
+        state.view = 'main';
+        state.filterByCwd = false;
+        render();
+        return;
+      }
+
+      if (e.target.closest('#toggleCwdBtn')) {
+        state.filterByCwd = !state.filterByCwd;
+        await fetchCommandHistory();
+        return;
+      }
+
+      const card = e.target.closest('.card[data-cmd]');
+      if (card) {
+        const cmd = card.getAttribute('data-cmd');
+        const cwd = card.getAttribute('data-cwd');
+        await openCommandHistory(cmd, cwd);
+      }
+    });
+
+    document.getElementById('pinBtn').addEventListener('click', async () => {
+      const next = !state.config.alwaysOnTop;
+      state.config.alwaysOnTop = next;
+      updateHeader();
+      postNative({ action: 'setAlwaysOnTop', value: next });
+      await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alwaysOnTop: next }),
+      });
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', async () => {
+      await fetch('/api/runs/clear', { method: 'POST' });
+    });
+
+    document.getElementById('allHistoryBtn').addEventListener('click', () => {
+      state.view = state.view === 'allHistory' ? 'main' : 'allHistory';
+      render();
+    });
+
+    // Real-time SSE connection
+    function connectSSE() {
+      const es = new EventSource('/api/events');
+      es.addEventListener('state', (ev) => {
+        const next = JSON.parse(ev.data);
+        state.active = next.active || [];
+        state.recent = next.recent || [];
+        state.summaries = next.summaries || {};
+        if (next.config) {
+          state.config = next.config;
+          postNative({ action: 'setAlwaysOnTop', value: Boolean(state.config.alwaysOnTop) });
+        }
+        render();
+        if (state.view === 'commandHistory') {
+          fetchCommandHistory();
+        }
+      });
+
+      es.addEventListener('config', (ev) => {
+        const cfg = JSON.parse(ev.data);
+        state.config = cfg;
+        postNative({ action: 'setAlwaysOnTop', value: Boolean(cfg.alwaysOnTop) });
+        updateHeader();
+      });
+
+      es.addEventListener('window:show', (ev) => {
+        const msg = JSON.parse(ev.data);
+        postNative({ action: 'show', activate: Boolean(msg.activate), alwaysOnTop: msg.alwaysOnTop });
+      });
+
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 1500);
+      };
+    }
+
+    connectSSE();
+  </script>
+</body>
+</html>

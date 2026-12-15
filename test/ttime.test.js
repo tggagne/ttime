@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { requestJson } from '../lib/client.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const binPath = path.join(rootDir, 'bin', 'ttime.js');
+const daemonScript = path.join(rootDir, 'lib', 'daemon.js');
+
+function makeTempHome() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'ttime-test-'));
+}
+
+function runCli(args, { env = {}, cwd = rootDir } = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [binPath, ...args], {
+      cwd,
+      env: { ...process.env, ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => (stdout += d));
+    child.stderr.on('data', (d) => (stderr += d));
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+test('prints bash-like real/user/sys stats and preserves stdout & exit code 0', async () => {
+  const home = makeTempHome();
+  try {
+    const res = await runCli(
+      ['--no-gui', process.execPath, '-e', 'console.log("hello ttime"); for (let i=0; i<1e6; i++) {}'],
+      { env: { TTIME_HOME: home } }
+    );
+    assert.equal(res.code, 0);
+    assert.equal(res.stdout.trim(), 'hello ttime');
+    assert.match(res.stderr, /real\t\d+m\d+\.\d{3}s/);
+    assert.match(res.stderr, /user\t\d+m\d+\.\d{3}s/);
+    assert.match(res.stderr, /sys\t\d+m\d+\.\d{3}s/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('supports POSIX -p format and preserves non-zero exit code', async () => {
+  const home = makeTempHome();
+  try {
+    const res = await runCli(
+      ['--no-gui', '-p', process.execPath, '-e', 'process.exit(42)'],
+      { env: { TTIME_HOME: home } }
+    );
+    assert.equal(res.code, 42);
+    assert.match(res.stderr, /real \d+\.\d{2}\nuser \d+\.\d{2}\nsys \d+\.\d{2}/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('records history and computes average runtime across multiple runs', async () => {
+  const home = makeTempHome();
+  try {
+    await runCli(['--no-gui', 'sleep', '0.1'], { env: { TTIME_HOME: home } });
+    await runCli(['--no-gui', 'sleep', '0.1'], { env: { TTIME_HOME: home } });
+    const histRes = await runCli(['history', 'sleep 0.1'], { env: { TTIME_HOME: home } });
+    assert.equal(histRes.code, 0);
+    assert.match(histRes.stdout, /Runs: 2 \(100% ok\)/);
+    assert.match(histRes.stdout, /Avg: 0\.\ds/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('daemon tracks concurrent running commands, directories, exit codes, alwaysOnTop, and history API', async () => {
+  const home = makeTempHome();
+  const daemonProc = spawn(process.execPath, [daemonScript], {
+    env: { ...process.env, TTIME_HOME: home },
+    stdio: 'ignore',
+  });
+
+  try {
+    const daemonFile = path.join(home, 'daemon.json');
+    let info = null;
+    for (let i = 0; i < 40; i++) {
+      if (fs.existsSync(daemonFile)) {
+        info = JSON.parse(fs.readFileSync(daemonFile, 'utf8'));
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    assert.ok(info && info.port, 'daemon should write daemon.json with port');
+
+    // Register two concurrent commands in different directories (openWindow: false for headless test)
+    const dirA = '/tmp/proj-a';
+    const dirB = '/tmp/proj-b';
+    await requestJson(info.port, 'POST', '/api/runs', {
+      id: 'run-1',
+      command: 'npm',
+      args: ['test'],
+      displayCommand: 'npm test',
+      cwd: dirA,
+      startedAt: Date.now() - 500,
+      openWindow: false,
+    });
+    await requestJson(info.port, 'POST', '/api/runs', {
+      id: 'run-2',
+      command: 'cargo',
+      args: ['build'],
+      displayCommand: 'cargo build',
+      cwd: dirB,
+      startedAt: Date.now() - 200,
+      openWindow: false,
+    });
+
+    const state1 = (await requestJson(info.port, 'GET', '/api/state')).data;
+    assert.equal(state1.active.length, 2);
+    assert.equal(state1.active[0].cwd, dirA);
+    assert.equal(state1.active[1].cwd, dirB);
+
+    // Finish run-1 with exit 0 and run-2 with exit 1
+    await requestJson(info.port, 'PATCH', '/api/runs/run-1', {
+      realMs: 1200,
+      userMs: 300,
+      sysMs: 50,
+      exitCode: 0,
+    });
+    await requestJson(info.port, 'PATCH', '/api/runs/run-2', {
+      realMs: 3400,
+      userMs: 1000,
+      sysMs: 200,
+      exitCode: 1,
+    });
+
+    const state2 = (await requestJson(info.port, 'GET', '/api/state')).data;
+    assert.equal(state2.active.length, 0);
+    assert.equal(state2.recent.length, 2);
+    assert.equal(state2.recent[0].exitCode, 1);
+    assert.equal(state2.recent[1].exitCode, 0);
+
+    // Toggle alwaysOnTop config
+    const cfgRes = (
+      await requestJson(info.port, 'POST', '/api/config', { alwaysOnTop: false })
+    ).data;
+    assert.equal(cfgRes.config.alwaysOnTop, false);
+
+    // Query command history API
+    const hist = (
+      await requestJson(info.port, 'GET', '/api/history?command=' + encodeURIComponent('npm test'))
+    ).data;
+    assert.equal(hist.stats.count, 1);
+    assert.equal(hist.stats.avgRealMs, 1200);
+    assert.equal(hist.stats.successRate, 100);
+
+    // Ensure HTML UI is served
+    const uiRes = await requestJson(info.port, 'GET', '/');
+    assert.equal(uiRes.status, 200);
+    assert.match(String(uiRes.data), /<title>ttime<\/title>/);
+  } finally {
+    daemonProc.kill('SIGTERM');
+    await new Promise((r) => setTimeout(r, 100));
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('install-skill installs SKILL.md to target directory', async () => {
+  const home = makeTempHome();
+  const target = path.join(home, 'custom-skill-dir');
+  try {
+    const res = await runCli(['install-skill', '--target', target], {
+      env: { TTIME_HOME: home },
+    });
+    assert.equal(res.code, 0);
+    const skillPath = path.join(target, 'SKILL.md');
+    assert.ok(fs.existsSync(skillPath));
+    const content = fs.readFileSync(skillPath, 'utf8');
+    assert.match(content, /longer than 10 seconds/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});

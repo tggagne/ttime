@@ -1,0 +1,37 @@
+{
+  "name": "ttime",
+  "version": "1.0.0",
+  "description": "A drop-in `time` replacement with a live floating dialog for concurrent commands, elapsed seconds, exit-code badges, and runtime history.",
+  "type": "module",
+  "bin": {
+    "ttime": "./bin/ttime.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "native/",
+    "scripts/",
+    "ui/",
+    "skills/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/build-native.js",
+    "build": "node scripts/build-native.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "time",
+    "cli",
+    "benchmark",
+    "timer",
+    "macos",
+    "developer-tools",
+    "agent-skill"
+  ],
+  "license": "MIT"
+}
