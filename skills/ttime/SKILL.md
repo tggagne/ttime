@@ -44,3 +44,13 @@ Do **not** wrap trivial sub-second commands (`ls`, `pwd`, `git status`, `cat`, `
    ttime history --cmd "npm test" --summary
    ttime history --json --limit 10
    ```
+6. **Agent CLIs (`codex exec`, `claude -p`, `agy`, `gemini`) always go through `ttime`**, run in the background, with stdin closed and a hard time limit:
+   ```bash
+   ttime --label "Sol review #44" -- perl -e 'alarm shift; exec @ARGV or die "exec: $!"' 1800 \
+     codex exec --sandbox read-only --model <model> --output-last-message "$OUT" "$PROMPT" \
+     < /dev/null > "$LOG" 2>&1
+   ```
+   - **Close stdin (`< /dev/null`).** Without it, `codex exec` prints `Reading additional input from stdin...` and waits forever when stdin is a non-terminal pipe, so the run looks alive but never starts.
+   - **Cap the run.** macOS has no `timeout`; `perl -e 'alarm shift; exec @ARGV' <seconds> <cmd>` kills it after the limit (exit 142). Thirty minutes (1800) suits reviews and designs.
+   - **Write to a log and confirm it started.** Within ~20 seconds the log should show `session id:`; if it shows the stdin message or nothing, stop the run and fix it instead of waiting.
+   - Pass the prompt as an argument, not on stdin. Keep session persistence on (never `--ephemeral`).
