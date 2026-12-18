@@ -9,14 +9,28 @@ description: Wrap any shell command expected to take longer than 10 seconds with
 
 ## Rule
 
-Whenever you run a command expected to take **longer than 10 seconds**, prefix it with `ttime` (and consider `--label` to give the user a concise human-readable label in the window):
+Whenever you run a command expected to take **longer than 10 seconds**, prefix it with `ttime`:
 
 ```bash
 ttime npm run build
-ttime --label "unit tests" -- npm test
 ttime pytest
 ttime cargo test
 ttime docker build .
+```
+
+You **must** pass `--label "<2-5 word summary>" --` whenever:
+
+- the command line is longer than ~40 characters,
+- the command invokes a script or full path (`node ...`, `python ...`, `bash ...`, etc.), or
+- the command wraps a pipeline or chain in `sh -c`.
+
+Name the **task, ticket, or PR** in `--label` rather than the executable or script path (long paths truncate unhelpfully in the `ttime` window):
+
+```bash
+ttime --label "unit tests" -- npm test
+ttime --label "Sol review #59" -- node /Users/me/.claude/plugins/codex-companion.mjs review --pr 59
+ttime --label "Codex review PR #101" -- python3 scripts/review.py --pr 101
+ttime --label "lint + test" -- sh -c 'npm run lint && npm test'
 ```
 
 Do **not** wrap trivial sub-second commands (`ls`, `pwd`, `git status`, `cat`, `echo`, etc.) unless the user specifically asks to time them.
