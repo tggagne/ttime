@@ -58,6 +58,24 @@ func makeAppIcon() -> NSImage {
     return img
 }
 
+class TitlebarDragView: NSView {
+    override var mouseDownCanMoveWindow: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        guard bounds.contains(local) else { return nil }
+        // Leave the right-side header buttons (Clear completed, pin, close) clickable in WKWebView.
+        if local.x >= bounds.width - 210 {
+            return nil
+        }
+        return self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.perform(NSSelectorFromString("performWindowDragWithEvent:"), with: event)
+    }
+}
+
 class TTimeAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var webView: WKWebView!
@@ -212,6 +230,17 @@ class TTimeAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScr
         webView.setValue(false, forKey: "drawsBackground")
 
         window.contentView?.addSubview(webView)
+
+        let contentBounds = window.contentView!.bounds
+        let dragHeight: CGFloat = 42
+        let dragView = TitlebarDragView(frame: NSRect(
+            x: 0,
+            y: contentBounds.height - dragHeight,
+            width: contentBounds.width,
+            height: dragHeight
+        ))
+        dragView.autoresizingMask = [.width, .minYMargin]
+        window.contentView?.addSubview(dragView)
         webView.load(URLRequest(url: targetURL))
 
         if activateOnLaunch {
@@ -276,6 +305,15 @@ class TTimeAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScr
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "ttime", let body = message.body as? [String: Any] else { return }
         guard let action = body["action"] as? String else { return }
+
+        if action == "startDrag" {
+            if (NSEvent.pressedMouseButtons & 1) != 0,
+               let event = NSApp.currentEvent,
+               event.type == .leftMouseDown || event.type == .leftMouseDragged {
+                self.window.perform(NSSelectorFromString("performWindowDragWithEvent:"), with: event)
+            }
+            return
+        }
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }

@@ -36,6 +36,7 @@
       line-height: 1.35;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none;
       user-select: none;
     }
 
@@ -751,6 +752,13 @@
         try { window.webkit.messageHandlers.ttime.postMessage(msg); } catch {}
       }
     }
+
+    document.querySelector('.header').addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button, input, select, a, label')) return;
+      e.preventDefault();
+      postNative({ action: 'startDrag' });
+    });
 
     const state = {
       active: [],
