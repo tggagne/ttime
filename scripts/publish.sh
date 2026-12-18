@@ -59,7 +59,18 @@ if [[ -z "$BUMP" ]]; then
   exit 1
 fi
 
-# 1. Ensure clean git working tree
+# 1. Ensure npm auth before starting
+if ! NPM_USER="$(npm whoami 2>/dev/null)"; then
+  echo "Not logged in to npm. Running 'npm login'..."
+  npm login
+  if ! NPM_USER="$(npm whoami 2>/dev/null)"; then
+    echo "Error: npm login did not succeed." >&2
+    exit 1
+  fi
+fi
+echo "Authenticated to npm as: $NPM_USER"
+
+# 2. Ensure clean git working tree
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "Error: working tree has uncommitted changes. Commit or stash them first." >&2
   git status -s >&2
@@ -70,15 +81,6 @@ BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 if [[ "$BRANCH" != "main" ]]; then
   echo "Error: releases must be published from 'main' (currently on '$BRANCH')." >&2
   exit 1
-fi
-
-# 2. Verify npm auth before making any commits (skipped in dry-run)
-if [[ "$DRY_RUN" == false ]]; then
-  if ! NPM_USER="$(npm whoami 2>/dev/null)"; then
-    echo "Error: not logged in to npm. Run 'npm login' first." >&2
-    exit 1
-  fi
-  echo "Authenticated to npm as: $NPM_USER"
 fi
 
 # 3. Compute current and next version for visibility
