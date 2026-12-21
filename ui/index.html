@@ -144,9 +144,15 @@
       flex-shrink: 0;
     }
 
+    .filter-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
     .filter-input {
       width: 100%;
-      padding: 5px 10px;
+      padding: 5px 28px 5px 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: #121419;
@@ -162,6 +168,34 @@
 
     .filter-input:focus {
       border-color: var(--accent);
+    }
+
+    .filter-clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .filter-clear-btn.visible {
+      display: flex;
+    }
+
+    .filter-clear-btn:hover {
+      color: var(--text);
+      background: var(--bg-hover);
     }
 
     /* Selection & Copy Toolbar */
@@ -710,7 +744,10 @@
     </header>
 
     <div id="filterBar" class="filter-bar">
-      <input id="filterInput" class="filter-input" type="text" placeholder="Filter rows (⌘F)" autocomplete="off" spellcheck="false" />
+      <div class="filter-input-wrap">
+        <input id="filterInput" class="filter-input" type="text" placeholder="Filter rows (⌘F)" autocomplete="off" spellcheck="false" />
+        <button id="filterClearBtn" class="filter-clear-btn" type="button" title="Clear filter" aria-label="Clear filter">×</button>
+      </div>
     </div>
 
     <div id="toolbar" class="toolbar">
@@ -1195,6 +1232,7 @@
           if (state.filter) {
             state.filter = '';
             input.value = '';
+            updateFilterClearBtn();
             render();
           } else {
             input.blur();
@@ -1219,10 +1257,24 @@
       });
     }, 100);
 
+    function updateFilterClearBtn() {
+      document.getElementById('filterClearBtn').classList.toggle('visible', Boolean(state.filter));
+    }
+
     // Event wiring
     document.getElementById('filterInput').addEventListener('input', (e) => {
       state.filter = e.target.value;
+      updateFilterClearBtn();
       renderList();
+    });
+
+    document.getElementById('filterClearBtn').addEventListener('click', () => {
+      const input = document.getElementById('filterInput');
+      state.filter = '';
+      input.value = '';
+      updateFilterClearBtn();
+      renderList();
+      input.focus();
     });
 
     document.getElementById('selectAllCb').addEventListener('change', (e) => {
